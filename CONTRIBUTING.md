@@ -8,7 +8,7 @@ Thanks for helping. This guide covers how to set up the project, how the code is
 - **New features and larger changes:** Open an issue first and describe the problem you want to solve. This saves you from building something that doesn't fit the product.
 - **Small fixes** such as typos and obvious bugs can go straight to a pull request.
 
-LinkedOut targets Chrome and Firefox.
+LinkedOut targets Chrome, Firefox and Edge.
 
 ## Set up
 
@@ -104,6 +104,8 @@ To test the real connection, set up your own Google Cloud project. Don't ask for
 5. Create an OAuth client ID of type **Chrome Extension**. Set its item ID to the extension ID from step 2.
 6. Copy `.env.example` to `.env`. Set `WXT_EXTENSION_KEY` to the public key from step 1 and `WXT_GOOGLE_CLIENT_ID` to the client ID from step 5.
 7. Run `bun run build` and load `.output/chrome-mv3`. Check that the extension ID in `chrome://extensions` matches step 2.
+
+Firefox and Edge sign in through a Google window instead of the Chrome identity API, so they need their own client ID and no key. Create an OAuth client ID of type **Web application**, add the redirect URI the extension shows, and set `WXT_FIREFOX_GOOGLE_CLIENT_ID` for Firefox or `WXT_EDGE_GOOGLE_CLIENT_ID` for Edge. On Edge the redirect URI is `https://<extension id>.chromiumapp.org/`, with the extension ID from `edge://extensions`. Run `bun run build:edge` and load `.output/edge-mv3` from `edge://extensions`.
 
 `.env` is git-ignored. Never commit it or the `.pem` file. Don't paste your client ID, key or extension ID into issues or pull requests.
 
