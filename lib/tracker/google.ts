@@ -12,9 +12,10 @@ import {
 import { parseAppliedTimes } from '../stats/sheet-values.ts';
 import type { SheetRow } from './row.ts';
 import {
-  FIREFOX_TOKEN_KEY,
+  WEB_AUTH_TOKEN_KEY,
   buildGoogleAuthUrl,
-  firefoxGoogleClientId,
+  signsInWithWebAuthFlow,
+  webAuthClientId,
   parseCachedToken,
   parseGoogleAuthRedirect,
 } from './oauth.ts';
@@ -72,8 +73,8 @@ function signInTimeout(ms: number): {
 }
 
 async function getToken(interactive: boolean): Promise<string> {
-  if (import.meta.env.FIREFOX) {
-    return getFirefoxToken(interactive);
+  if (signsInWithWebAuthFlow) {
+    return getWebAuthToken(interactive);
   }
   const timeout = interactive ? signInTimeout(SIGN_IN_TIMEOUT_MS) : undefined;
   try {
@@ -96,16 +97,16 @@ async function getToken(interactive: boolean): Promise<string> {
   }
 }
 
-async function getFirefoxToken(interactive: boolean): Promise<string> {
+async function getWebAuthToken(interactive: boolean): Promise<string> {
   if (!interactive) {
-    const stored = await browser.storage.local.get(FIREFOX_TOKEN_KEY);
-    const cached = parseCachedToken(stored[FIREFOX_TOKEN_KEY]);
+    const stored = await browser.storage.local.get(WEB_AUTH_TOKEN_KEY);
+    const cached = parseCachedToken(stored[WEB_AUTH_TOKEN_KEY]);
     if (cached !== undefined) {
       return cached;
     }
   }
 
-  const clientId = firefoxGoogleClientId();
+  const clientId = webAuthClientId();
   if (clientId === undefined) {
     throw new SignInError('failed', 'Google client ID is not configured');
   }
@@ -128,7 +129,7 @@ async function getFirefoxToken(interactive: boolean): Promise<string> {
     if (!result.ok) {
       throw new SignInError(result.failure, result.message);
     }
-    await browser.storage.local.set({ [FIREFOX_TOKEN_KEY]: result.cached });
+    await browser.storage.local.set({ [WEB_AUTH_TOKEN_KEY]: result.cached });
     return result.cached.token;
   } catch (error) {
     if (error instanceof SignInError) {
@@ -142,8 +143,8 @@ async function getFirefoxToken(interactive: boolean): Promise<string> {
 }
 
 async function removeCachedToken(token: string): Promise<void> {
-  if (import.meta.env.FIREFOX) {
-    await browser.storage.local.remove(FIREFOX_TOKEN_KEY);
+  if (signsInWithWebAuthFlow) {
+    await browser.storage.local.remove(WEB_AUTH_TOKEN_KEY);
     return;
   }
   await browser.identity.removeCachedAuthToken({ token });
@@ -279,10 +280,10 @@ export async function renewSignIn(): Promise<void> {
 }
 
 export async function signOut(): Promise<void> {
-  if (import.meta.env.FIREFOX) {
-    const stored = await browser.storage.local.get(FIREFOX_TOKEN_KEY);
-    const token = parseCachedToken(stored[FIREFOX_TOKEN_KEY], 0);
-    await browser.storage.local.remove(FIREFOX_TOKEN_KEY).catch(() => undefined);
+  if (signsInWithWebAuthFlow) {
+    const stored = await browser.storage.local.get(WEB_AUTH_TOKEN_KEY);
+    const token = parseCachedToken(stored[WEB_AUTH_TOKEN_KEY], 0);
+    await browser.storage.local.remove(WEB_AUTH_TOKEN_KEY).catch(() => undefined);
     if (token !== undefined) {
       await fetch(`${REVOKE_URL}?${new URLSearchParams({ token })}`, { method: 'POST' }).catch(
         () => undefined,
