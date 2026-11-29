@@ -3,8 +3,8 @@ import { loadEnv } from 'vite';
 import { defineConfig } from 'wxt';
 import {
   firefoxBrowserSettings,
-  firefoxTrackerManifest,
   trackerManifest,
+  webAuthTrackerManifest,
 } from './lib/tracker/manifest.ts';
 
 export default defineConfig({
@@ -24,17 +24,19 @@ export default defineConfig({
       },
     };
 
-    if (browser === 'firefox') {
-      const tracker = firefoxTrackerManifest(env);
+    if (browser === 'firefox' || browser === 'edge') {
+      const clientIdName =
+        browser === 'firefox' ? 'WXT_FIREFOX_GOOGLE_CLIENT_ID' : 'WXT_EDGE_GOOGLE_CLIENT_ID';
+      const tracker = webAuthTrackerManifest(env[clientIdName]);
       if (tracker === undefined) {
-        console.warn(
-          '[linkedout] WXT_FIREFOX_GOOGLE_CLIENT_ID is not set. Building without the Job tracker.',
-        );
+        console.warn(`[linkedout] ${clientIdName} is not set. Building without the Job tracker.`);
       }
       return {
         ...base,
         permissions: ['storage', 'activeTab', ...(tracker?.permissions ?? [])],
-        browser_specific_settings: firefoxBrowserSettings(env),
+        ...(browser === 'firefox'
+          ? { browser_specific_settings: firefoxBrowserSettings(env) }
+          : {}),
       };
     }
 

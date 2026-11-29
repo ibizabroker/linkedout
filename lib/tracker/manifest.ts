@@ -10,7 +10,7 @@ export type TrackerManifest = {
   };
 };
 
-export type FirefoxTrackerManifest = {
+export type WebAuthTrackerManifest = {
   readonly permissions: readonly ['identity', 'alarms'];
 };
 
@@ -42,11 +42,10 @@ export function trackerManifest(env: {
   };
 }
 
-export function firefoxTrackerManifest(env: {
-  readonly WXT_FIREFOX_GOOGLE_CLIENT_ID?: string;
-}): FirefoxTrackerManifest | undefined {
-  const clientId = env.WXT_FIREFOX_GOOGLE_CLIENT_ID?.trim();
-  if (!clientId) {
+export function webAuthTrackerManifest(
+  clientId: string | undefined,
+): WebAuthTrackerManifest | undefined {
+  if (!clientId?.trim()) {
     return undefined;
   }
   return {

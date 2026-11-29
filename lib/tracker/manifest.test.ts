@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { firefoxBrowserSettings, firefoxTrackerManifest, trackerManifest } from './manifest.ts';
+import { firefoxBrowserSettings, trackerManifest, webAuthTrackerManifest } from './manifest.ts';
 
 describe('trackerManifest', () => {
   test('both values add the key, identity and alarms permissions, and drive.file oauth2', () => {
@@ -20,21 +20,14 @@ describe('trackerManifest', () => {
   });
 });
 
-describe('firefoxTrackerManifest', () => {
-  test('adds the tracker permissions when WXT_FIREFOX_GOOGLE_CLIENT_ID is set', () => {
-    expect(firefoxTrackerManifest({ WXT_FIREFOX_GOOGLE_CLIENT_ID: ' ff-id ' })).toEqual({
-      permissions: ['identity', 'alarms'],
-    });
-  });
-
-  test('ignores the Chrome client id', () => {
-    const chromeOnly = { WXT_FIREFOX_GOOGLE_CLIENT_ID: undefined, WXT_GOOGLE_CLIENT_ID: 'id' };
-    expect(firefoxTrackerManifest(chromeOnly)).toBeUndefined();
+describe('webAuthTrackerManifest', () => {
+  test('adds the tracker permissions when a client id is given', () => {
+    expect(webAuthTrackerManifest(' web-id ')).toEqual({ permissions: ['identity', 'alarms'] });
   });
 
   test('missing or blank client id adds nothing', () => {
-    expect(firefoxTrackerManifest({})).toBeUndefined();
-    expect(firefoxTrackerManifest({ WXT_FIREFOX_GOOGLE_CLIENT_ID: '  ' })).toBeUndefined();
+    expect(webAuthTrackerManifest(undefined)).toBeUndefined();
+    expect(webAuthTrackerManifest('  ')).toBeUndefined();
   });
 });
 
