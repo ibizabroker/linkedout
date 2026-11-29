@@ -5,7 +5,9 @@ const DRIVE_FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const DEFAULT_EXPIRES_IN_SECONDS = 3600;
 const TOKEN_SAFETY_MARGIN_MS = 60_000;
 
-export const FIREFOX_TOKEN_KEY = 'tracker-auth-token';
+export const WEB_AUTH_TOKEN_KEY = 'tracker-auth-token';
+
+export const signsInWithWebAuthFlow: boolean = import.meta.env.FIREFOX || import.meta.env.EDGE;
 
 export type CachedToken = {
   readonly token: string;
@@ -16,8 +18,10 @@ export type RedirectParseResult =
   | { readonly ok: true; readonly cached: CachedToken }
   | { readonly ok: false; readonly failure: SignInFailure; readonly message: string };
 
-export function firefoxGoogleClientId(
-  clientId: unknown = import.meta.env.WXT_FIREFOX_GOOGLE_CLIENT_ID,
+export function webAuthClientId(
+  clientId: unknown = import.meta.env.FIREFOX
+    ? import.meta.env.WXT_FIREFOX_GOOGLE_CLIENT_ID
+    : import.meta.env.WXT_EDGE_GOOGLE_CLIENT_ID,
 ): string | undefined {
   const value = typeof clientId === 'string' ? clientId.trim() : '';
   return value.length > 0 ? value : undefined;
