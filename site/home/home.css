@@ -25,6 +25,12 @@
   font-size: 13px;
 }
 
+.hero-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
 .tally {
   margin-top: 28px;
   padding-block: 14px;

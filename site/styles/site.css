@@ -224,11 +224,6 @@ img {
   font-weight: 600;
 }
 
-.key--hero svg {
-  width: 18px;
-  height: 18px;
-}
-
 .footer {
   margin-top: 96px;
   border-top: 1px solid var(--rule);
