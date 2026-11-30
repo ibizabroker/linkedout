@@ -271,7 +271,7 @@ Warm, low-chroma paper neutrals, one blue and one red. Values live as custom pro
 
 **The Follow the System Rule.** `prefers-color-scheme` alone picks light or dark. There is no in-product switch.
 
-On the website these rules hold and extend as follows. Blue marks the result of what is switched on: in the tally line, `N still showing` is the only blue text on the homepage, and the 2px rule that strikes through each cleared figure is drawn in Blue text. The toolbar icon is ringed in Blue while the popup is open, and a pulsing Blue ring sits on the popup's Applied row until the visitor flips a switch, pointing at the fix. Keys keep a neutral face, including the large Add to Chrome key. Top bar and footer links are Pencil, turning Ink and underlined on hover; the only blue body link is a link inside the privacy page's prose. The site has no red because nothing on it can fail. The site reads the same colour scheme as the extension and has no switch.
+On the website these rules hold and extend as follows. Blue marks the result of what is switched on: in the tally line, `N still showing` is the only blue text on the homepage, and the 2px rule that strikes through each cleared figure is drawn in Blue text. The toolbar icon is ringed in Blue while the popup is open, and a pulsing Blue ring sits on the popup's Applied row until the visitor flips a switch, pointing at the fix. Keys keep a neutral face, including the large store keys in the hero. Top bar and footer links are Pencil, turning Ink and underlined on hover; the only blue body link is a link inside the privacy page's prose. The site has no red because nothing on it can fail. The site reads the same colour scheme as the extension and has no switch.
 
 ## Typography
 
@@ -297,7 +297,7 @@ Website, in the display face:
 - **Prose heading** (700, 20px): Section headings on the privacy page.
 - **Subheading** (700, 15px): "About the job" in the details pane. The 40px job monograms use the face at 700, 13px.
 
-Website, in the UI font: the brand name in the top bar and footer (600, 16px), site keys (500, 13px), the hero key (600, 16px), job card titles (600, 14px), card company (13px), card meta (12px, Pencil, tabular), tabs (500, 12.5px), the sheet (12.5px, tabular), and notes under the hero and demo (13px, Pencil).
+Website, in the UI font: the brand name in the top bar and footer (600, 16px), site keys (500, 13px), the hero keys (600, 16px), job card titles (600, 14px), card company (13px), card meta (12px, Pencil, tabular), tabs (500, 12.5px), the sheet (12.5px, tabular), and notes under the hero and demo (13px, Pencil).
 
 ### Named Rules
 
@@ -332,7 +332,7 @@ Below 768px the sidebar becomes a strip across the top: the logo and name, then 
 Content is capped at 1440px with a fluid side gutter (16px to 64px). Sections are separated by a hairline and 96px (64px on phones).
 
 1. **Top bar.** The logo at 28px and the name in Brand type on the left; `Privacy` and `GitHub` links in Pencil on the right. 20px above and below.
-2. **Hero band.** The headline on the left; on the right, bottom-aligned, the Add to Chrome hero key with a Pencil note under it.
+2. **Hero band.** The headline on the left; on the right, bottom-aligned, a Pencil note, `Add it to your browser`, over three equal-width hero keys, `Chrome`, `Firefox` and `Edge`, each linking to its store.
 3. **Tally line.** Between two hairlines, 14px inside them.
 4. **Demo head.** A Pencil caption on the left and a neutral `Reset demo` key on the right.
 5. **Demo frame.** Full content width, 540px body. The Jobs tab is a 420px card list beside the details pane, with the popup open over the right side under the toolbar icon; the details pane pads 394px on the right while the popup is open so nothing sits under it. The Settings tab holds the real Settings page; the Job Tracker tab holds the sheet.
@@ -343,7 +343,7 @@ The privacy page uses the same top bar and footer around a single prose column c
 
 **Below 1280px** the details pane is dropped; the list takes the frame's width and pads 394px on the right while the popup is open.
 
-**Phones (below 900px).** The frame dissolves: no border, corners, lift, traffic-light dots, address bar or toolbar icon. The tabs become a segmented strip in a Wash well with 10px corners, 38px tabs and short labels. The job list is its own box with 10px corners, capped at 372px tall with contained scrolling. Each card shows its Apply and Block keys under its text (also on any device without hover). The popup sits under the list, always open, centred at up to 354px, with no shadow. The Settings tab is 640px tall and the sheet 420px, each boxed with 10px corners. The hero stacks with its key under the headline, and the tally line puts one figure per line with no separators.
+**Phones (below 900px).** The frame dissolves: no border, corners, lift, traffic-light dots, address bar or toolbar icon. The tabs become a segmented strip in a Wash well with 10px corners, 38px tabs and short labels. The job list is its own box with 10px corners, capped at 372px tall with contained scrolling. Each card shows its Apply and Block keys under its text (also on any device without hover). The popup sits under the list, always open, centred at up to 354px, with no shadow. The Settings tab is 640px tall and the sheet 420px, each boxed with 10px corners. The hero stacks with its note and keys under the headline, and the tally line puts one figure per line with no separators.
 
 ## Elevation & Depth
 
@@ -362,7 +362,7 @@ On phones both lifts are removed with the frame. Nothing else on the site has a 
 
 5px corners on keys, 6px on rows and the number box, 10px on surfaces (the Block panel, the settings frame). Switches, the slider thumb and the account initial are fully round. Icons are 14 to 16px line icons with a 2px stroke.
 
-The website reuses the same steps: 10px on the demo frame, the popup and the phone boxes; 6px on cards, monograms, tabs' top corners, the toolbar icon and the hero key; 5px on keys and the sheet's selects. The address bar and the frame's three dots are fully round (999px). The hero key's icon is 18px.
+The website reuses the same steps: 10px on the demo frame, the popup and the phone boxes; 6px on cards, monograms, tabs' top corners, the toolbar icon and the hero keys; 5px on keys and the sheet's selects. The address bar and the frame's three dots are fully round (999px).
 
 ## Motion
 
@@ -467,7 +467,7 @@ The extension's Key at larger sizes. Same face, Rule border, heavier Key edge, B
 
 - **Site key.** 28px tall, 11px sides, 13px label. `Reset demo` is a neutral site key.
 - **Medium key.** 32px tall, 13px sides. The details pane's `Apply` and `Block <Company>`, and `View on GitHub`.
-- **Hero key.** 48px tall, 22px sides, 6px corners, a 3px bottom edge, 16px semibold label, 18px icon. `Add to Chrome`, once per page.
+- **Hero key.** 48px tall, 22px sides, 6px corners, a 3px bottom edge, 16px semibold label, no icon. Three of them in the hero, one per store, equal width.
 - **Small key.** The popup's 24px key, used for `Apply` and `Block` on a job card.
 
 ### Tally Line
@@ -500,7 +500,7 @@ The real popup, loaded in a frame inside a 354px Paper surface with a Rule borde
 
 ### Top Bar and Footer
 
-Shared by both pages. The top bar is the brand (logo and name) and Pencil text links. The footer opens with a hairline, then the brand and Pencil links (`Add to Chrome`, `GitHub`, `Privacy`, `Report an issue`), then a Pencil 13px note line. Links turn Ink and underline on hover; the current page's link is drawn that way too.
+Shared by both pages. The top bar is the brand (logo and name) and Pencil text links. The footer opens with a hairline, then the brand and Pencil links (`Add to Chrome`, `Add to Firefox`, `Add to Edge`, `GitHub`, `Privacy`, `Report an issue`), then a Pencil 13px note line. Links turn Ink and underline on hover; the current page's link is drawn that way too.
 
 ### Block Control and Confirmation Panel
 
@@ -530,4 +530,4 @@ These render on the LinkedIn page, not in the popup. The card control and the jo
 - **Don't** add dropdowns or menus to the popup; every daily control is one click.
 - **Don't** use the display face inside the extension.
 - **Don't** add a shadow on the website beyond the demo frame and the popup in it.
-- **Don't** fill the Add to Chrome key with blue; it is a Key at hero size.
+- **Don't** fill the hero keys with blue, or make one store's key stand out from the others; each is a Key at hero size.

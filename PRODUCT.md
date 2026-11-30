@@ -20,7 +20,7 @@ LinkedIn keeps Applied, Viewed, and Saved cards in the results and only marks th
 
 ## Operating Context
 
-The seeker browses LinkedIn’s main Jobs search results in Chrome while actively applying. They switch which statuses to hide in the extension popup. Badge matching uses LinkedIn’s English labels. The choice persists across sessions. Cards that load later, from scrolling or filter changes, follow the same rules without a full reload.
+The seeker browses LinkedIn’s main Jobs search results in Chrome, Firefox or Edge while actively applying. They switch which statuses to hide in the extension popup. Badge matching uses LinkedIn’s English labels. The choice persists across sessions. Cards that load later, from scrolling or filter changes, follow the same rules without a full reload.
 
 ## Capabilities and Constraints
 
