@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import logoUrl from '@/assets/icon.svg';
-import { GITHUB_URL, ISSUES_URL, STORE_URL } from './links';
+import { GITHUB_URL, ISSUES_URL, STORES } from './links';
 
 function Brand(): ReactElement {
   return (
@@ -32,7 +32,11 @@ export function Footer(): ReactElement {
         <div className="footer-main">
           <Brand />
           <nav className="footer-links" aria-label="Footer">
-            <a href={STORE_URL}>Add to Chrome</a>
+            {STORES.map((store) => (
+              <a key={store.browser} href={store.url}>
+                Add to {store.browser}
+              </a>
+            ))}
             <a href={GITHUB_URL}>GitHub</a>
             <a href="privacy/">Privacy</a>
             <a href={ISSUES_URL}>Report an issue</a>
