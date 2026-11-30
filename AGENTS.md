@@ -1,6 +1,6 @@
 # LinkedOut: agent instructions
 
-LinkedOut is a Chrome MV3 extension that cleans up LinkedIn Jobs. Stack: **WXT**, **React**, **TypeScript**, **bun**, **oxlint** and **oxfmt**.
+LinkedOut is a browser extension for Chrome, Firefox and Edge that cleans up LinkedIn Jobs. Stack: **WXT**, **React**, **TypeScript**, **bun**, **oxlint** and **oxfmt**.
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) first. It is the source for setup, commands, project layout, the Job tracker's Google setup, code style, commit messages and pull requests. This file adds only what an agent needs on top of it.
 

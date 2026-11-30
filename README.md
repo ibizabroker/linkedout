@@ -15,7 +15,11 @@ LinkedOut is a browser extension for job seekers. It removes the job cards you d
 
 ## Install
 
-LinkedOut is currently available in [Chrome Web Store](https://chromewebstore.google.com/detail/fpbfombjfoakhodoebmgnmfjjeflmpbi). Firefox support is planned for the future release.
+Download and install the extension from your browser's official store:
+
+- [Chrome Web Store](https://chromewebstore.google.com/detail/fpbfombjfoakhodoebmgnmfjjeflmpbi) for Chrome, Brave, Arc, Orion and other Chromium based browsers.
+- [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/linkedout/) for Firefox Desktop and Mobile.
+- [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/linkedout/dagigmbibdlfbgomeldocjjnakemdppo) for Microsoft Edge.
 
 ## Privacy
 
