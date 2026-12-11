@@ -180,6 +180,7 @@ function NotesField(props: {
 }): ReactElement {
   const [text, setText] = useState(props.value);
   const focused = useRef(false);
+  const cancelled = useRef(false);
   useEffect(() => {
     if (!focused.current) {
       setText(props.value);
@@ -203,12 +204,17 @@ function NotesField(props: {
       }}
       onBlur={() => {
         focused.current = false;
+        if (cancelled.current) {
+          cancelled.current = false;
+          return;
+        }
         if (text !== props.value) {
           props.onCommit(text);
         }
       }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
+          cancelled.current = true;
           setText(props.value);
           event.currentTarget.blur();
         } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
