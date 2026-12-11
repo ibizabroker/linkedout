@@ -22,7 +22,9 @@ import {
   parseRowsReply,
   parseStatsReply,
   type ActionReply,
+  type EditFailure,
   type EditReply,
+  type RowsFailure,
   type RowsReply,
   type StatsReply,
   type TrackerAction,
@@ -215,15 +217,23 @@ async function refreshStats(): Promise<StatsReply> {
   return { status: 'done', stats: serializeStats(read.times, readAt) };
 }
 
+async function noteSignIn(result: 'ok' | RowsFailure | EditFailure, was: boolean): Promise<void> {
+  const expired = result === 'auth-expired';
+  if (expired !== was && (expired || result === 'ok')) {
+    await writeAuthExpired(expired).catch(() => undefined);
+  }
+}
+
 async function readRows(): Promise<RowsReply> {
   if (!oauthConfigured()) {
     return { status: 'failed', reason: 'error' };
   }
-  const { connection } = await readSnapshot();
+  const { connection, authExpired } = await readSnapshot();
   if (connection === null) {
     return { status: 'failed', reason: 'missing' };
   }
   const read = await readTrackerRows(connection.sheet);
+  await noteSignIn(read.result, authExpired);
   return read.result === 'ok'
     ? { status: 'done', rows: read.rows, editable: read.editable, readAt: Date.now() }
     : { status: 'failed', reason: read.result };
@@ -233,14 +243,16 @@ async function editRow(edit: RowEdit): Promise<EditReply> {
   if (!oauthConfigured()) {
     return { status: 'failed', reason: 'error' };
   }
-  const { connection } = await readSnapshot();
+  const { connection, authExpired } = await readSnapshot();
   if (connection === null) {
     return { status: 'failed', reason: 'missing' };
   }
   if (!(await hasDataConsent())) {
     return { status: 'failed', reason: 'consent' };
   }
-  return editTrackerRow(connection.sheet, edit, new Date());
+  const reply = await editTrackerRow(connection.sheet, edit, new Date());
+  await noteSignIn(reply.status === 'failed' ? reply.reason : 'ok', authExpired);
+  return reply;
 }
 
 async function runCheck(): Promise<{ readonly status: CheckResult }> {

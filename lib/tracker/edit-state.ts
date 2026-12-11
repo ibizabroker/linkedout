@@ -32,6 +32,7 @@ export type RowsEvent =
       readonly rowKey: string;
       readonly field: EditField;
       readonly value: string;
+      readonly seen?: string;
     }
   | { readonly type: 'sending'; readonly rowKey: string; readonly field: EditField }
   | {
@@ -141,7 +142,7 @@ export function rowsReducer(state: RowsState, event: RowsEvent): RowsState {
         rowKey: event.rowKey,
         field: event.field,
         draft: event.value,
-        base: fieldValue(row, event.field),
+        base: event.seen ?? fieldValue(row, event.field),
         phase: 'dirty',
         sent: undefined,
         problem: undefined,

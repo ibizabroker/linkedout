@@ -1,4 +1,10 @@
-import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { Key } from '@/components/ui/key';
 import { RefreshIcon } from '@/components/ui/icons';
 import {
@@ -31,25 +37,23 @@ import { JobRow } from './JobRow';
 
 export function TrackerPane(props: {
   readonly session: TrackerSession;
+  readonly active: boolean;
 }): ReactElement {
   const { session } = props;
   const { view } = session;
   return (
     <>
-      <h1 className="text-xl font-semibold">Job tracker</h1>
-      <p className="mt-1 mb-5 text-muted-foreground">
-        The jobs in your tracker sheet. Change a status or add a note here and
-        the sheet updates. Everything else is read only, so edit it in the
-        sheet.
-      </p>
+      {props.active ? <Heading /> : null}
       {view.kind === 'connected' ? (
         <Connected
+          key={view.sheet.spreadsheetId}
+          active={props.active}
           session={session}
           sheet={view.sheet}
           expired={isSignInExpired(view)}
           jobsAdded={view.sync.added}
         />
-      ) : view.kind === 'missing' ? (
+      ) : !props.active ? null : view.kind === 'missing' ? (
         <Problem text="Sheet not found.">
           <NewSheetKey session={session} />
         </Problem>
@@ -58,6 +62,19 @@ export function TrackerPane(props: {
           <ConnectKey session={session} />
         </Problem>
       )}
+    </>
+  );
+}
+
+function Heading(): ReactElement {
+  return (
+    <>
+      <h1 className="text-xl font-semibold">Job tracker</h1>
+      <p className="mt-1 mb-5 text-muted-foreground">
+        The jobs in your tracker sheet. Change a status or add a note here and
+        the sheet updates. Everything else is read only, so edit it in the
+        sheet.
+      </p>
     </>
   );
 }
@@ -81,12 +98,16 @@ function Problem(props: {
 }
 
 function Connected(props: {
+  readonly active: boolean;
   readonly session: TrackerSession;
   readonly sheet: TrackerSheet;
   readonly expired: boolean;
   readonly jobsAdded: number;
-}): ReactElement {
-  const rows = useTrackerRows(true, props.jobsAdded);
+}): ReactElement | null {
+  const rows = useTrackerRows(props.active, props.jobsAdded, props.expired);
+  if (!props.active) {
+    return null;
+  }
   return (
     <Jobs
       rows={rows}
@@ -147,6 +168,19 @@ export function Jobs(props: {
   );
 }
 
+function useNow(): number {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(Date.now());
+    }, 30_000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, []);
+  return now;
+}
+
 function RefreshKey(props: { readonly rows: RowsSession }): ReactElement {
   return (
     <Key
@@ -180,7 +214,7 @@ function Loaded(props: {
 }): ReactElement {
   const { rows, sheet } = props;
   const { state, load } = rows;
-  const [now] = useState(Date.now);
+  const now = useNow();
   const [criteria, setCriteria] = useState<Criteria>(NO_CRITERIA);
   const [pinned, setPinned] = useState<ReadonlySet<string>>(new Set());
   const change = (next: Partial<Criteria>): void => {
@@ -201,9 +235,9 @@ function Loaded(props: {
   };
   const session: RowsSession = {
     ...rows,
-    change: (rowKey, field, value) => {
+    change: (rowKey, field, value, seen) => {
       pinEdits(rowKey);
-      rows.change(rowKey, field, value);
+      rows.change(rowKey, field, value, seen);
     },
   };
   const unsaved = Object.keys(state.edits).length;
