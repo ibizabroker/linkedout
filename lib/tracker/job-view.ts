@@ -181,3 +181,29 @@ export function statusOptions(rows: readonly TrackerRow[]): readonly {
 function unexpected(value: never): never {
   throw new Error(`Unexpected sort: ${String(value)}`);
 }
+
+export function appliedLabel(row: TrackerRow, now: number): string {
+  if (row.appliedAt === null) {
+    return row.identity.appliedOn;
+  }
+  const sameYear = new Date(row.appliedAt).getFullYear() === new Date(now).getFullYear();
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  }).format(row.appliedAt);
+}
+
+export function metaParts(row: TrackerRow, now: number): readonly string[] {
+  const applied = appliedLabel(row, now);
+  return [
+    row.location,
+    row.workplace,
+    applied === '' ? '' : `Applied ${applied}`,
+    row.appliedVia,
+    /^\d+$/.test(row.applicants)
+      ? `${row.applicants} ${row.applicants === '1' ? 'applicant' : 'applicants'}`
+      : '',
+    row.reposted.toLowerCase() === 'yes' ? 'Reposted' : '',
+  ].filter((part) => part !== '');
+}

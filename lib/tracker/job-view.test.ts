@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  appliedLabel,
+  metaParts,
   NO_CRITERIA,
   NO_STATUS,
   OTHER_STATUS,
@@ -115,5 +117,25 @@ describe('searching and filtering', () => {
     expect(statusOptions(rows).map((option) => option.label)).toContain('No status');
     expect(statusOptions([rows[0]!]).map((option) => option.label)).not.toContain('Other');
     expect(workplaceOptions(rows)).toEqual(['Hybrid', 'Remote']);
+  });
+});
+
+describe('row labels', () => {
+  test('shows the applied date, or the typed text when it is not a date', () => {
+    const dated = jobRow({ appliedAt: Date.UTC(2026, 0, 5, 12) });
+    expect(appliedLabel(dated, Date.UTC(2026, 5, 1))).toContain('5');
+    expect(appliedLabel(dated, Date.UTC(2027, 5, 1))).toContain('2026');
+    const typed = jobRow({
+      appliedAt: null,
+      identity: { jobId: '', appliedOn: 'last tuesday', company: 'A', title: 'B' },
+    });
+    expect(appliedLabel(typed, NOW)).toBe('last tuesday');
+  });
+
+  test('meta skips blanks and names reposts and applicants', () => {
+    const parts = metaParts(jobRow({ location: '', reposted: 'Yes', applicants: '1' }), NOW);
+    expect(parts).toContain('1 applicant');
+    expect(parts).toContain('Reposted');
+    expect(parts.includes('')).toBe(false);
   });
 });

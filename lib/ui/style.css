@@ -248,6 +248,66 @@
     transform: rotate(90deg);
   }
 
+  .field-select {
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-bottom-color: var(--key-edge);
+    border-radius: 5px;
+    background: var(--key);
+    color: var(--foreground);
+    font: inherit;
+    font-size: 0.875rem;
+    outline: none;
+    cursor: pointer;
+  }
+  .field-select:hover:not(:disabled) {
+    border-color: var(--muted-foreground);
+  }
+  .field-select:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+  .field-select:disabled {
+    cursor: default;
+    color: var(--muted-foreground);
+  }
+  .field-select[aria-invalid='true'],
+  .note-field[aria-invalid='true'] {
+    border-color: var(--destructive);
+  }
+
+  .note-field {
+    display: block;
+    width: 100%;
+    min-height: 32px;
+    padding: 5px 8px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--foreground);
+    font: inherit;
+    line-height: 1.4;
+    resize: none;
+    field-sizing: content;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .note-field::placeholder {
+    color: var(--muted-foreground);
+  }
+  .note-field:hover:not([readonly]) {
+    border-color: var(--border);
+  }
+  .note-field:focus-visible {
+    border-color: var(--ring);
+    outline: 2px solid var(--ring);
+    outline-offset: -1px;
+  }
+  .note-field[readonly] {
+    color: var(--muted-foreground);
+  }
+
   .ink-key:hover .i-ext {
     transform: translate(1.5px, -1.5px);
   }

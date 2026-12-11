@@ -2,13 +2,14 @@ import { useEffect, useState, type ReactElement } from 'react';
 import logoUrl from '@/assets/icon.svg';
 import { AccountPane } from './AccountPane';
 import { StatsPane } from './StatsPane';
+import { TrackerPane } from './TrackerPane';
 import {
   BlockedCompaniesPane,
   useBlocklistSession,
 } from '@/lib/ui/BlockedCompanies';
 import { accountStatus, useTrackerSession } from '@/lib/ui/tracker-session';
 
-type PaneId = 'blocked' | 'account' | 'stats';
+type PaneId = 'blocked' | 'tracker' | 'account' | 'stats';
 
 function paneFromHash(hash: string, accountAvailable: boolean): PaneId {
   if (!accountAvailable) {
@@ -18,7 +19,9 @@ function paneFromHash(hash: string, accountAvailable: boolean): PaneId {
     ? 'account'
     : hash === '#stats'
       ? 'stats'
-      : 'blocked';
+      : hash === '#tracker'
+        ? 'tracker'
+        : 'blocked';
 }
 
 function useHash(): string {
@@ -62,6 +65,12 @@ export default function App(): ReactElement {
           {accountAvailable ? (
             <>
               <NavItem
+                href="#tracker"
+                current={pane === 'tracker'}
+                label="Job tracker"
+                aside={undefined}
+              />
+              <NavItem
                 href="#stats"
                 current={pane === 'stats'}
                 label="Stats"
@@ -79,9 +88,13 @@ export default function App(): ReactElement {
         </div>
       </nav>
       <main className="relative min-w-0 flex-1 overflow-y-auto px-5 pt-6 pb-8 sm:px-8 md:pt-9 lg:px-14">
-        <div className="mx-auto flex min-h-full max-w-[760px] flex-col">
+        <div
+          className={`mx-auto flex min-h-full flex-col ${pane === 'tracker' ? 'max-w-[1040px]' : 'max-w-[760px]'}`}
+        >
           {pane === 'account' ? (
             <AccountPane session={tracker} />
+          ) : pane === 'tracker' ? (
+            <TrackerPane session={tracker} />
           ) : pane === 'stats' ? (
             <StatsPane session={tracker} />
           ) : (
