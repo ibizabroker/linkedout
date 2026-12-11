@@ -11,6 +11,7 @@ import { GearIcon } from '@/components/ui/icons';
 import { Switch } from '@/components/ui/switch';
 import {
   UNREADABLE_CHOICE_TEXT,
+  type ActiveFilters,
   emptyHideSet,
   failedPageReport,
   notJobsListReport,
@@ -25,8 +26,15 @@ import {
 import {
   PAGE_REPORT_PORT,
   parsePageReportMessage,
+  serializePostedPreview,
   serializePreview,
 } from '@/lib/hide/page-report';
+import type { PostedLimit } from '@/lib/hide/posted-date';
+import {
+  POSTED_SAVE_FAILED_TEXT,
+  PostedDateSection,
+  usePostedSession,
+} from './PostedDate';
 import type { ApplicantLimit } from '@/lib/hide/applicants';
 import {
   ApplicantLimitSection,
@@ -48,19 +56,24 @@ export default function App() {
 }
 
 export function PopupApp(): ReactElement {
-  const { report, sendPreview } = usePageReport();
+  const { report, sendPreview, sendPostedPreview } = usePageReport();
   const limit = useApplicantLimitSession(sendPreview);
-  const { model, setKind, saveFailed } = useHideSetSession(
-    report,
-    limit.limit?.enabled === true,
-  );
+  const posted = usePostedSession(sendPostedPreview);
+  const { model, setKind, saveFailed } = useHideSetSession(report, {
+    count: limit.limit?.enabled === true,
+    posted: posted.limit?.enabled === true,
+  });
 
   const blocklist = useBlocklistSession();
   const tracker = useTrackerSession();
   const message = messageLine(
     model,
     saveFailed,
-    limit.failed ? LIMIT_SAVE_FAILED_TEXT : blocklist.failureText,
+    limit.failed
+      ? LIMIT_SAVE_FAILED_TEXT
+      : posted.failed
+        ? POSTED_SAVE_FAILED_TEXT
+        : blocklist.failureText,
   );
 
   return (
@@ -101,6 +114,7 @@ export function PopupApp(): ReactElement {
         <>
           <HideRows rows={model.menu} onSetKind={setKind} />
           <ApplicantLimitSection session={limit} />
+          <PostedDateSection session={posted} />
           <JobTrackerSection session={tracker} />
         </>
       )}
@@ -208,6 +222,7 @@ function HideRows(props: {
 function usePageReport(): {
   readonly report: PageReport | undefined;
   readonly sendPreview: (limit: ApplicantLimit) => void;
+  readonly sendPostedPreview: (limit: PostedLimit) => void;
 } {
   const [report, setReport] = useState<PageReport | undefined>(undefined);
   const [pagePort, setPagePort] = useState<Browser.runtime.Port | undefined>(
@@ -293,12 +308,23 @@ function usePageReport(): {
     [pagePort],
   );
 
-  return { report, sendPreview };
+  const sendPostedPreview = useCallback(
+    (limit: PostedLimit): void => {
+      try {
+        pagePort?.postMessage(serializePostedPreview(limit));
+      } catch {
+        setPagePort(undefined);
+      }
+    },
+    [pagePort],
+  );
+
+  return { report, sendPreview, sendPostedPreview };
 }
 
 function useHideSetSession(
   report: PageReport | undefined,
-  countFilterOn: boolean,
+  filters: ActiveFilters,
 ): {
   readonly model: PopupModel;
   readonly setKind: (kind: HideKind, on: boolean) => void;
@@ -378,7 +404,7 @@ function useHideSetSession(
   }
 
   return {
-    model: popupModel(phase, hideSet, report, countFilterOn),
+    model: popupModel(phase, hideSet, report, filters),
     setKind,
     saveFailed,
   };
@@ -388,14 +414,14 @@ function popupModel(
   phase: 'loading' | 'ready' | 'unreadable',
   hideSet: HideSet | null,
   report: PageReport | undefined,
-  countFilterOn: boolean,
+  filters: ActiveFilters,
 ): PopupModel {
   if (phase === 'loading' || hideSet === null) {
     return { phase: 'loading' };
   }
 
   if (phase === 'unreadable') {
-    const { triggerLabel, menu } = readyPopup(hideSet, report, countFilterOn);
+    const { triggerLabel, menu } = readyPopup(hideSet, report, filters);
     return {
       phase: 'unreadable',
       text: UNREADABLE_CHOICE_TEXT,
@@ -404,7 +430,7 @@ function popupModel(
     };
   }
 
-  return { phase: 'ready', ...readyPopup(hideSet, report, countFilterOn) };
+  return { phase: 'ready', ...readyPopup(hideSet, report, filters) };
 }
 
 function hostnameOf(url: string | undefined): string | undefined {
