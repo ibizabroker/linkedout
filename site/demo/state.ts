@@ -277,19 +277,25 @@ export function withApplication(state: DemoState, jobId: string, now: number): D
   };
 }
 
-export function withRowStatus(state: DemoState, jobId: string, status: Status): DemoState {
-  if (!STATUSES.includes(status)) {
-    return state;
-  }
-  const at = columnIndex('Status');
+export function withRowCell(
+  state: DemoState,
+  jobId: string,
+  column: 'Status' | 'Notes',
+  value: string,
+): DemoState {
+  const at = columnIndex(column);
   return {
     ...state,
     rows: state.rows.map((entry) =>
       entry.jobId === jobId
-        ? { ...entry, row: entry.row.map((cell, index) => (index === at ? status : cell)) }
+        ? { ...entry, row: entry.row.map((cell, index) => (index === at ? value : cell)) }
         : entry,
     ),
   };
+}
+
+export function withRowStatus(state: DemoState, jobId: string, status: Status): DemoState {
+  return STATUSES.includes(status) ? withRowCell(state, jobId, 'Status', status) : state;
 }
 
 export const SHEET_COLUMNS = COLUMNS;

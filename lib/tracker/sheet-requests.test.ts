@@ -3,6 +3,9 @@ import { COLUMNS, STATUSES } from './columns.ts';
 import {
   appendCellsBody,
   appliedOnUrl,
+  editCellsBody,
+  parseApplicationsTab,
+  rowsUrl,
   parseApplicationsSheetId,
   createFileBody,
   findTrackerUrl,
@@ -227,5 +230,72 @@ describe('applied-on read', () => {
     expect(appliedOnUrl('abc')).toBe(
       'https://sheets.googleapis.com/v4/spreadsheets/abc/values/Applications!A%3AA?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER',
     );
+  });
+});
+
+describe('editing a cell', () => {
+  test('writes one string value and leaves formatting and validation alone', () => {
+    const body = editCellsBody(7, {
+      rowIndex: 4,
+      columnIndex: 10,
+      value: '=SUM(1)',
+      lastUpdate: undefined,
+    });
+    expect(body).toEqual({
+      requests: [
+        {
+          updateCells: {
+            range: {
+              sheetId: 7,
+              startRowIndex: 4,
+              endRowIndex: 5,
+              startColumnIndex: 10,
+              endColumnIndex: 11,
+            },
+            rows: [{ values: [{ userEnteredValue: { stringValue: '=SUM(1)' } }] }],
+            fields: 'userEnteredValue',
+          },
+        },
+      ],
+    });
+  });
+
+  test('an empty value clears the cell and Last update becomes a date number', () => {
+    const body = editCellsBody(7, {
+      rowIndex: 1,
+      columnIndex: 3,
+      value: '',
+      lastUpdate: { columnIndex: 9, serial: 46100 },
+    });
+    const [first, second] = body.requests as {
+      updateCells: { rows: { values: { userEnteredValue: object }[] }[]; fields: string };
+    }[];
+    expect(first?.updateCells.rows[0]?.values[0]?.userEnteredValue).toEqual({});
+    expect(second?.updateCells.rows[0]?.values[0]?.userEnteredValue).toEqual({
+      numberValue: 46100,
+    });
+    expect(second?.updateCells.fields).toBe('userEnteredValue');
+  });
+
+  test('the values URL quotes the tab title', () => {
+    const url = decodeURIComponent(rowsUrl('abc', "Bob's jobs"));
+    expect(url).toContain("values/'Bob''s jobs'!A1:ZZ");
+    expect(url).toContain('valueRenderOption=UNFORMATTED_VALUE');
+  });
+
+  test('the Applications tab is preferred and its title is returned', () => {
+    const raw = {
+      sheets: [
+        { properties: { sheetId: 1, title: 'Scratch' } },
+        { properties: { sheetId: 2, title: 'Applications' } },
+      ],
+    };
+    expect(parseApplicationsTab(raw)).toEqual({ sheetId: 2, title: 'Applications' });
+    expect(
+      parseApplicationsTab({ sheets: [{ properties: { sheetId: 5, title: 'Renamed' } }] }),
+    ).toEqual({
+      sheetId: 5,
+      title: 'Renamed',
+    });
   });
 });

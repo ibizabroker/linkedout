@@ -171,7 +171,9 @@ export function sheetTabsUrl(id: string): string {
   return `${SHEETS}/${encodeURIComponent(id)}?${new URLSearchParams({ fields })}`;
 }
 
-export function parseApplicationsSheetId(raw: unknown): number | undefined {
+export type ApplicationsTab = { readonly sheetId: number; readonly title: string };
+
+export function parseApplicationsTab(raw: unknown): ApplicationsTab | undefined {
   const sheets = (raw as { sheets?: unknown } | null)?.sheets;
   if (!Array.isArray(sheets)) {
     return undefined;
@@ -181,7 +183,58 @@ export function parseApplicationsSheetId(raw: unknown): number | undefined {
       (sheet as { properties?: { sheetId?: unknown; title?: unknown } } | null)?.properties,
   );
   const tab = props.find((p) => p?.title === APPLICATIONS_TAB) ?? props[0];
-  return typeof tab?.sheetId === 'number' ? tab.sheetId : undefined;
+  return typeof tab?.sheetId === 'number' && typeof tab.title === 'string'
+    ? { sheetId: tab.sheetId, title: tab.title }
+    : undefined;
+}
+
+export function parseApplicationsSheetId(raw: unknown): number | undefined {
+  return parseApplicationsTab(raw)?.sheetId;
+}
+
+export function rowsUrl(id: string, tabTitle: string): string {
+  const range = encodeURIComponent(`'${tabTitle.replaceAll("'", "''")}'!A1:ZZ`);
+  const query = new URLSearchParams({
+    valueRenderOption: 'UNFORMATTED_VALUE',
+    dateTimeRenderOption: 'SERIAL_NUMBER',
+  });
+  return `${SHEETS}/${encodeURIComponent(id)}/values/${range}?${query}`;
+}
+
+function cellRange(sheetId: number, rowIndex: number, columnIndex: number): object {
+  return {
+    sheetId,
+    startRowIndex: rowIndex,
+    endRowIndex: rowIndex + 1,
+    startColumnIndex: columnIndex,
+    endColumnIndex: columnIndex + 1,
+  };
+}
+
+export function editCellsBody(
+  sheetId: number,
+  plan: {
+    readonly rowIndex: number;
+    readonly columnIndex: number;
+    readonly value: string;
+    readonly lastUpdate: { readonly columnIndex: number; readonly serial: number } | undefined;
+  },
+): { readonly requests: readonly object[] } {
+  const update = (columnIndex: number, userEnteredValue: object): object => ({
+    updateCells: {
+      range: cellRange(sheetId, plan.rowIndex, columnIndex),
+      rows: [{ values: [{ userEnteredValue }] }],
+      fields: 'userEnteredValue',
+    },
+  });
+  return {
+    requests: [
+      update(plan.columnIndex, plan.value === '' ? {} : { stringValue: plan.value }),
+      ...(plan.lastUpdate === undefined
+        ? []
+        : [update(plan.lastUpdate.columnIndex, { numberValue: plan.lastUpdate.serial })]),
+    ],
+  };
 }
 
 export function parseFirstSheetId(raw: unknown): number | undefined {

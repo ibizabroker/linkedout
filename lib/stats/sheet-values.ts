@@ -1,6 +1,6 @@
 const SECONDS_PER_DAY = 86_400;
 
-function fromSerial(serial: number): number {
+export function fromSerial(serial: number): number {
   const days = Math.floor(serial);
   const seconds = Math.round((serial - days) * SECONDS_PER_DAY);
   return new Date(1899, 11, 30 + days, 0, 0, seconds).getTime();
