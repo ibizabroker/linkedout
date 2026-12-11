@@ -9,8 +9,20 @@ import {
   type SignInFailure,
   type TrackerSheet,
 } from './domain.ts';
+import type { EditReply, RowsFailure } from './messages.ts';
 import { parseAppliedTimes } from '../stats/sheet-values.ts';
 import type { SheetRow } from './row.ts';
+import {
+  dayText,
+  editableFields,
+  parseGrid,
+  planEdit,
+  toRows,
+  type EditField,
+  type Grid,
+  type RowEdit,
+  type TrackerRow,
+} from './sheet-grid.ts';
 import {
   WEB_AUTH_TOKEN_KEY,
   buildGoogleAuthUrl,
@@ -32,6 +44,9 @@ import {
   parseFirstSheetId,
   parseFoundFile,
   parseApplicationsSheetId,
+  parseApplicationsTab,
+  editCellsBody,
+  rowsUrl,
   sheetPropertiesUrl,
   sheetTabsUrl,
 } from './sheet-requests.ts';
@@ -304,4 +319,92 @@ export async function signOut(): Promise<void> {
     () => undefined,
   );
   await browser.identity.removeCachedAuthToken({ token }).catch(() => undefined);
+}
+
+type GridResult =
+  | { readonly result: 'ok'; readonly sheetId: number; readonly grid: Grid }
+  | { readonly result: RowsFailure };
+
+async function loadGrid(sheet: TrackerSheet): Promise<GridResult> {
+  try {
+    const tabs = await send(false, sheetTabsUrl(sheet.spreadsheetId));
+    const tabsResult = classifyAppend(tabs.status);
+    if (tabsResult !== 'ok') {
+      return { result: tabsResult };
+    }
+    const tab = parseApplicationsTab(await tabs.json());
+    if (tab === undefined) {
+      return { result: 'no-table' };
+    }
+    const values = await send(false, rowsUrl(sheet.spreadsheetId, tab.title));
+    const valuesResult = classifyAppend(values.status);
+    if (valuesResult !== 'ok') {
+      return { result: valuesResult };
+    }
+    const grid = parseGrid(await values.json());
+    return grid === undefined
+      ? { result: 'no-table' }
+      : { result: 'ok', sheetId: tab.sheetId, grid };
+  } catch (error) {
+    return { result: error instanceof SignInError ? 'auth-expired' : 'error' };
+  }
+}
+
+export type TrackerRowsResult =
+  | {
+      readonly result: 'ok';
+      readonly rows: readonly TrackerRow[];
+      readonly editable: readonly EditField[];
+    }
+  | { readonly result: RowsFailure };
+
+export async function readTrackerRows(sheet: TrackerSheet): Promise<TrackerRowsResult> {
+  const loaded = await loadGrid(sheet);
+  return loaded.result === 'ok'
+    ? { result: 'ok', rows: toRows(loaded.grid), editable: editableFields(loaded.grid) }
+    : { result: loaded.result };
+}
+
+function todaySerial(now: Date): number {
+  return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000 + 25569;
+}
+
+export async function editTrackerRow(
+  sheet: TrackerSheet,
+  edit: RowEdit,
+  now: Date,
+): Promise<EditReply> {
+  const loaded = await loadGrid(sheet);
+  if (loaded.result === 'no-table') {
+    return { status: 'refused', reason: 'no-column' };
+  }
+  if (loaded.result !== 'ok') {
+    return { status: 'failed', reason: loaded.result };
+  }
+  const plan = planEdit(loaded.grid, edit, todaySerial(now));
+  if (plan.kind === 'conflict') {
+    return { status: 'conflict', current: plan.current };
+  }
+  if (plan.kind === 'refused') {
+    return { status: 'refused', reason: plan.reason };
+  }
+  try {
+    const response = await send(false, batchUpdateUrl(sheet.spreadsheetId), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(editCellsBody(loaded.sheetId, plan)),
+    });
+    const result = classifyAppend(response.status);
+    if (result !== 'ok') {
+      console.warn('[linkedout] edit failed', response.status);
+      return { status: 'failed', reason: result };
+    }
+    return {
+      status: 'done',
+      value: plan.value,
+      lastUpdate: plan.lastUpdate === undefined ? undefined : dayText(now.getTime()),
+    };
+  } catch (error) {
+    return { status: 'failed', reason: error instanceof SignInError ? 'auth-expired' : 'error' };
+  }
 }

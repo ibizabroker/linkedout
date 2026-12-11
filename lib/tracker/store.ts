@@ -5,6 +5,8 @@ import { sheetFromId, type CheckResult } from './domain.ts';
 import {
   SignInError,
   checkSheet,
+  editTrackerRow,
+  readTrackerRows,
   readAppliedTimes,
   connectSheet,
   recreateSheet,
@@ -15,9 +17,13 @@ import {
   TRACKER_REQUEST,
   parseActionReply,
   parseCheckReply,
+  parseEditReply,
   parseRequest,
+  parseRowsReply,
   parseStatsReply,
   type ActionReply,
+  type EditReply,
+  type RowsReply,
   type StatsReply,
   type TrackerAction,
   type UserAction,
@@ -30,7 +36,8 @@ import {
   writeConnection,
   writeSync,
 } from './snapshot.ts';
-import { revokeDataConsent } from './data-consent.ts';
+import type { RowEdit } from './sheet-grid.ts';
+import { hasDataConsent, revokeDataConsent } from './data-consent.ts';
 import { forNewSheet } from './outbox.ts';
 import { FLUSH_ALARM, flush, recordApplication } from './writer.ts';
 
@@ -38,6 +45,26 @@ const LINKEDIN_ORIGIN = 'https://www.linkedin.com/';
 
 function send(action: TrackerAction): Promise<unknown> {
   return browser.runtime.sendMessage({ type: TRACKER_REQUEST, action });
+}
+
+export async function requestRows(): Promise<RowsReply> {
+  const reply = parseRowsReply(
+    await browser.runtime.sendMessage({ type: TRACKER_REQUEST, action: 'read-rows' }),
+  );
+  if (reply === undefined) {
+    throw new Error('Rejected tracker reply');
+  }
+  return reply;
+}
+
+export async function requestRowEdit(edit: RowEdit): Promise<EditReply> {
+  const reply = parseEditReply(
+    await browser.runtime.sendMessage({ type: TRACKER_REQUEST, action: 'edit-row', edit }),
+  );
+  if (reply === undefined) {
+    throw new Error('Rejected tracker reply');
+  }
+  return reply;
 }
 
 export async function requestTrackerAction(action: UserAction): Promise<ActionReply> {
@@ -77,11 +104,18 @@ export function startTrackerOwner(): void {
   };
 
   browser.runtime.onMessage.addListener((message, sender) => {
-    const action = parseRequest(message);
-    if (action !== undefined) {
+    const request = parseRequest(message);
+    if (request !== undefined) {
       if (sender.id !== browser.runtime.id || !extensionSender(sender)) {
         return Promise.reject(new Error('Rejected tracker request'));
       }
+      if (request.action === 'read-rows') {
+        return schedule(readRows);
+      }
+      if (request.action === 'edit-row') {
+        return schedule(() => editRow(request.edit));
+      }
+      const { action } = request;
       if (action === 'check') {
         const result = schedule(runCheck);
         scheduleFlush();
@@ -179,6 +213,34 @@ async function refreshStats(): Promise<StatsReply> {
   const readAt = Date.now();
   await writeStats(read.times, readAt);
   return { status: 'done', stats: serializeStats(read.times, readAt) };
+}
+
+async function readRows(): Promise<RowsReply> {
+  if (!oauthConfigured()) {
+    return { status: 'failed', reason: 'error' };
+  }
+  const { connection } = await readSnapshot();
+  if (connection === null) {
+    return { status: 'failed', reason: 'missing' };
+  }
+  const read = await readTrackerRows(connection.sheet);
+  return read.result === 'ok'
+    ? { status: 'done', rows: read.rows, editable: read.editable, readAt: Date.now() }
+    : { status: 'failed', reason: read.result };
+}
+
+async function editRow(edit: RowEdit): Promise<EditReply> {
+  if (!oauthConfigured()) {
+    return { status: 'failed', reason: 'error' };
+  }
+  const { connection } = await readSnapshot();
+  if (connection === null) {
+    return { status: 'failed', reason: 'missing' };
+  }
+  if (!(await hasDataConsent())) {
+    return { status: 'failed', reason: 'consent' };
+  }
+  return editTrackerRow(connection.sheet, edit, new Date());
 }
 
 async function runCheck(): Promise<{ readonly status: CheckResult }> {

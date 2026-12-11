@@ -3,7 +3,22 @@ import { parseReplaceDocument, serializeHideSet } from '@/lib/hide/domain';
 import { parsePreviewMessage, serializePageReport } from '@/lib/hide/page-report';
 import type { Status } from '@/lib/tracker/columns';
 import { serializeStats } from '@/lib/stats/cache';
-import { parseRequest, type ActionReply, type StatsReply } from '@/lib/tracker/messages';
+import {
+  parseRequest,
+  type ActionReply,
+  type EditReply,
+  type RowsReply,
+  type StatsReply,
+  type TrackerRequest,
+} from '@/lib/tracker/messages';
+import { COLUMNS } from '@/lib/tracker/columns';
+import {
+  parseGrid,
+  planEdit,
+  toRows,
+  editableFields,
+  type RowEdit,
+} from '@/lib/tracker/sheet-grid';
 import {
   initialState,
   pageReport,
@@ -16,6 +31,7 @@ import {
   withNewSheet,
   withPreview,
   withRenewedSignIn,
+  withRowCell,
   withRowStatus,
   withTab,
   withUnblock,
@@ -100,9 +116,45 @@ export function createDemoStore(options: StoreOptions = {}): DemoStore {
     }
   }
 
-  function handleTracker(action: string): Promise<unknown> {
+  function sheetGrid(): ReturnType<typeof parseGrid> {
+    return parseGrid({ values: [[...COLUMNS], ...state.rows.map((entry) => [...entry.row])] });
+  }
+
+  function rowsReply(): RowsReply {
+    const grid = sheetGrid();
+    if (state.connection === null) {
+      return { status: 'failed', reason: 'missing' };
+    }
+    return grid === undefined
+      ? { status: 'done', rows: [], editable: [], readAt: now() }
+      : { status: 'done', rows: toRows(grid), editable: editableFields(grid), readAt: now() };
+  }
+
+  function editReply(edit: RowEdit): EditReply {
+    const grid = sheetGrid();
+    if (state.connection === null || grid === undefined) {
+      return { status: 'failed', reason: 'missing' };
+    }
+    const plan = planEdit(grid, edit, 0);
+    if (plan.kind === 'conflict') {
+      return { status: 'conflict', current: plan.current };
+    }
+    if (plan.kind === 'refused') {
+      return { status: 'refused', reason: plan.reason };
+    }
+    commit(withRowCell(state, edit.identity.jobId, edit.field, edit.value));
+    return { status: 'done', value: edit.value, lastUpdate: undefined };
+  }
+
+  function handleTracker(request: TrackerRequest): Promise<unknown> {
     const startedIn = epoch;
-    switch (action) {
+    if (request.action === 'read-rows') {
+      return Promise.resolve(rowsReply());
+    }
+    if (request.action === 'edit-row') {
+      return Promise.resolve(editReply(request.edit));
+    }
+    switch (request.action) {
       case 'connect':
         return delay(connectDelayMs).then((): ActionReply => {
           if (epoch !== startedIn) {
@@ -196,8 +248,8 @@ export function createDemoStore(options: StoreOptions = {}): DemoStore {
           return Promise.resolve(true);
         }
         default: {
-          const action = parseRequest(message);
-          return action === undefined ? undefined : handleTracker(action);
+          const request = parseRequest(message);
+          return request === undefined ? undefined : handleTracker(request);
         }
       }
     },
