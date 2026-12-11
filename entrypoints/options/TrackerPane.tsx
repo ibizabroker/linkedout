@@ -21,7 +21,6 @@ import {
 } from '@/lib/ui/TrackerKeys';
 import { useTrackerRows, type RowsSession } from '@/lib/ui/tracker-rows';
 import {
-  isConnectedView,
   isSignInExpired,
   jobCount,
   type TrackerSession,
@@ -321,17 +320,9 @@ function Loaded(props: {
         </p>
       )}
       {shown.length === 0 ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-4">
-          <p className="text-muted-foreground">No jobs match these filters.</p>
-          <Key
-            tone="neutral"
-            onClick={() => {
-              setCriteria({ ...NO_CRITERIA, sort: criteria.sort });
-            }}
-          >
-            Clear filters
-          </Key>
-        </div>
+        <p className="pt-4 text-muted-foreground">
+          No jobs match these filters.
+        </p>
       ) : (
         <ul aria-label="Jobs">
           {listKeys(shown).map(({ id, row }) => (
