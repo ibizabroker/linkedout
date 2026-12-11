@@ -1,16 +1,20 @@
 import type { Applicants } from '@/lib/hide/applicants';
+import type { RepostFacts } from '@/lib/hide/job-postings';
+import { relativeAgeMs } from '@/lib/hide/posted-date';
 
 const JOB_DETAILS_SCREEN = 'com.linkedin.sdui.flagshipnav.jobs.JobDetails';
 const REPOSTED = /Reposted\s+\d+\s+(?:second|minute|hour|day|week|month|year)s?\s+ago/i;
 const COUNT_NOUN = '(?:applicants?|(?:people|person)\\s+clicked\\s+apply)';
 const OVER_100 = new RegExp(`Over\\s+100\\s+${COUNT_NOUN}`, 'i');
 const EXACT_COUNT = new RegExp(`(\\d[\\d,]*)\\s+${COUNT_NOUN}`, 'i');
+const AGE_TEXT = />\s*(\d+\s+(?:second|minute|hour|day|week|month|year)s?\s+ago)\s*</gi;
 const JOB_ID = /^\d+$/;
 const THROTTLED_STATUSES: ReadonlySet<number> = new Set([403, 429, 999]);
 
 export type JobPageFacts = {
   readonly reposted: boolean;
   readonly applicants?: Applicants;
+  readonly postedAgeMs?: number;
 };
 
 export type JobPageOutcome =
@@ -22,7 +26,32 @@ export function readJobPage(html: string): JobPageFacts | undefined {
   if (!html.includes(JOB_DETAILS_SCREEN)) {
     return undefined;
   }
-  return { reposted: REPOSTED.test(html), applicants: readApplicants(html) };
+  const reposted = REPOSTED.test(html);
+  return {
+    reposted,
+    applicants: readApplicants(html),
+    postedAgeMs: reposted ? undefined : readPostedAge(html),
+  };
+}
+
+export function postingFactsOf(facts: JobPageFacts, now: number): RepostFacts {
+  return {
+    reposted: facts.reposted,
+    applicants: facts.applicants,
+    originalListedAt: facts.postedAgeMs === undefined ? undefined : now - facts.postedAgeMs,
+  };
+}
+
+function readPostedAge(html: string): number | undefined {
+  const ages = new Set<number>();
+  for (const match of html.matchAll(AGE_TEXT)) {
+    const age = relativeAgeMs(match[1] ?? '');
+    if (age !== undefined) {
+      ages.add(age);
+    }
+  }
+  const [only] = ages;
+  return ages.size === 1 ? only : undefined;
 }
 
 function readApplicants(html: string): Applicants | undefined {

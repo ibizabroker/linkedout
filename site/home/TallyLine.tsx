@@ -26,6 +26,9 @@ function parts(tally: Tally): readonly Part[] {
     ...(tally.overLimit.count > 0
       ? [struck('over-limit', tally.overLimit, 'over the limit')]
       : []),
+    ...(tally.tooOld.count > 0
+      ? [struck('too-old', tally.tooOld, 'posted too long ago')]
+      : []),
   ];
 }
 

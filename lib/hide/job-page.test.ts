@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { parseHTML } from 'linkedom';
-import { fetchJobPage, jobIdOf, readJobPage } from './job-page.ts';
+import { fetchJobPage, jobIdOf, postingFactsOf, readJobPage } from './job-page.ts';
+import { DAY_MS } from './posted-date.ts';
 
 const screen = (body: string): string =>
   `<main data-sdui-screen="com.linkedin.sdui.flagshipnav.jobs.JobDetails"><p>${body}</p></main>`;
@@ -39,6 +40,45 @@ describe('readJobPage applicant count', () => {
 
   test('no count text is unknown', () => {
     expect(count('2 days ago')).toBeUndefined();
+  });
+});
+
+describe('readJobPage posted age', () => {
+  const age = (body: string) => readJobPage(screen(body))?.postedAgeMs;
+  const span = (text: string) => `<span>${text}</span>`;
+
+  test('reads the age shown on the top card', () => {
+    expect(age(span('2 days ago'))).toBe(2 * DAY_MS);
+    expect(age(span('3 weeks ago'))).toBe(21 * DAY_MS);
+    expect(age(span('1 month ago'))).toBe(30 * DAY_MS);
+    expect(age(span('5 hours ago'))).toBe(5 * 60 * 60 * 1000);
+  });
+
+  test('the same age shown twice is still that age', () => {
+    expect(age(span('3 weeks ago') + span('3 weeks ago'))).toBe(21 * DAY_MS);
+  });
+
+  test('a reposted job has only its relisting age, so its posting age is unknown', () => {
+    expect(age(span('Reposted 2 days ago') + span('4 months ago'))).toBeUndefined();
+  });
+
+  test('two different ages are ambiguous and unknown', () => {
+    expect(age(span('2 days ago') + span('3 weeks ago'))).toBeUndefined();
+  });
+
+  test('text that is not a bare age is ignored', () => {
+    expect(age(span('Applied 2 months ago'))).toBeUndefined();
+    expect(age('2 days ago in the text')).toBeUndefined();
+    expect(age('')).toBeUndefined();
+  });
+
+  test('turns into an absolute listing time at the moment of the download', () => {
+    const facts = readJobPage(screen(span('2 days ago')))!;
+    expect(postingFactsOf(facts, 1_800_000_000_000).originalListedAt).toBe(
+      1_800_000_000_000 - 2 * DAY_MS,
+    );
+    const reposted = readJobPage(screen(span('Reposted 2 days ago')))!;
+    expect(postingFactsOf(reposted, 1_800_000_000_000).originalListedAt).toBeUndefined();
   });
 });
 

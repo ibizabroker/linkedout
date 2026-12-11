@@ -6,6 +6,12 @@ import {
   effectiveLimit,
 } from '@/lib/hide/applicants';
 import {
+  effectivePosted,
+  postedTooLongAgo,
+  type PostedLimit,
+  type StoredPostedRead,
+} from '@/lib/hide/posted-date';
+import {
   emptyBlocklist,
   isBlocked,
   type Blocklist,
@@ -43,12 +49,19 @@ export type HideRules = {
   readonly set: HideSet;
   readonly blocklist: Blocklist;
   readonly applicantLimit: ApplicantLimit;
+  readonly postedLimit: PostedLimit;
 };
 
 export type Card = {
   readonly badges: CardFacts;
   readonly company: string | undefined;
   readonly applicants?: Applicants;
+  readonly postedAt?: number;
+};
+
+export type ActiveFilters = {
+  readonly count: boolean;
+  readonly posted: boolean;
 };
 
 export type PageReport =
@@ -71,8 +84,10 @@ export type StatusLine =
   | { readonly kind: 'failed'; readonly text: 'Could not check this list. Reload the tab.' }
   | { readonly kind: 'elsewhere'; readonly text: 'Open a Jobs search to hide cards' }
   | { readonly kind: 'showing'; readonly text: 'Showing every card' }
-  | { readonly kind: 'paused'; readonly text: typeof REPOST_PAUSED_TEXT | typeof COUNT_PAUSED_TEXT }
+  | { readonly kind: 'paused'; readonly text: PausedText }
   | { readonly kind: 'hiding'; readonly text: string };
+
+type PausedText = typeof REPOST_PAUSED_TEXT | typeof COUNT_PAUSED_TEXT | typeof POSTED_PAUSED_TEXT;
 
 export type ReadyPopup = {
   readonly triggerLabel: string;
@@ -82,6 +97,7 @@ export type ReadyPopup = {
 
 export const REPOST_PAUSED_TEXT = 'Reposted check paused by LinkedIn limits';
 export const COUNT_PAUSED_TEXT = 'Applicant count check paused by LinkedIn limits';
+export const POSTED_PAUSED_TEXT = 'Posted date check paused by LinkedIn limits';
 export const UNREADABLE_CHOICE_TEXT = 'Could not load your choice. Choose again.';
 
 export type PopupModel =
@@ -95,6 +111,8 @@ export type PopupModel =
 export type StoredHideRead =
   | { readonly status: 'ready'; readonly set: HideSet }
   | { readonly status: 'unreadable' };
+
+const NO_FILTERS: ActiveFilters = { count: false, posted: false };
 
 export function defaultHideSet(): HideSet {
   return hideSet(HIDE_CATALOG.flatMap((row) => (row.defaultOn ? [row.kind] : [])));
@@ -171,9 +189,11 @@ export function hideRules(
   hide: StoredHideRead,
   block: StoredBlocklistRead,
   limit: StoredLimitRead,
+  posted: StoredPostedRead,
 ): HideRules {
   return {
     applicantLimit: effectiveLimit(limit),
+    postedLimit: effectivePosted(posted),
     set: hide.status === 'ready' ? hide.set : emptyHideSet(),
     blocklist: block.status === 'ready' ? block.list : emptyBlocklist(),
   };
@@ -183,6 +203,7 @@ export function shouldMarkHidden(
   onJobsResultsList: boolean,
   rules: HideRules,
   card: Card,
+  now: number = Date.now(),
 ): boolean {
   if (!onJobsResultsList) {
     return false;
@@ -191,14 +212,15 @@ export function shouldMarkHidden(
   return (
     rules.set.kinds.some((kind) => card.badges[kind]) ||
     (card.company !== undefined && isBlocked(rules.blocklist, card.company)) ||
-    exceedsLimit(card.applicants, rules.applicantLimit)
+    exceedsLimit(card.applicants, rules.applicantLimit) ||
+    postedTooLongAgo(card.postedAt, rules.postedLimit, now)
   );
 }
 
 export function readyPopup(
   set: HideSet,
   report: PageReport | undefined,
-  countFilterOn = false,
+  filters: ActiveFilters = NO_FILTERS,
 ): ReadyPopup {
   const selectedLabels = HIDE_CATALOG.flatMap((row) =>
     hasKind(set, row.kind) ? [row.menuLabel] : [],
@@ -211,7 +233,7 @@ export function readyPopup(
       label: row.menuLabel,
       checked: hasKind(set, row.kind),
     })),
-    status: statusLine(set, report, countFilterOn),
+    status: statusLine(set, report, filters),
   };
 }
 
@@ -234,7 +256,7 @@ export function failedPageReport(): PageReport {
 function statusLine(
   set: HideSet,
   report: PageReport | undefined,
-  countFilterOn: boolean,
+  filters: ActiveFilters,
 ): StatusLine {
   if (report === undefined) {
     return { kind: 'pending' };
@@ -246,19 +268,23 @@ function statusLine(
     case 'not-jobs-list':
       return { kind: 'elsewhere', text: 'Open a Jobs search to hide cards' };
     case 'jobs-list':
-      if (report.repostPaused && (hasKind(set, 'reposted') || countFilterOn)) {
-        return {
-          kind: 'paused',
-          text: hasKind(set, 'reposted') ? REPOST_PAUSED_TEXT : COUNT_PAUSED_TEXT,
-        };
+      if (report.repostPaused && (hasKind(set, 'reposted') || filters.count || filters.posted)) {
+        return { kind: 'paused', text: pausedText(set, filters) };
       }
-      if (report.hiddenCount === 0 && set.kinds.length === 0 && !countFilterOn) {
+      if (report.hiddenCount === 0 && set.kinds.length === 0 && !filters.count && !filters.posted) {
         return { kind: 'showing', text: 'Showing every card' };
       }
       return { kind: 'hiding', text: hidingText(report.hiddenCount) };
     default:
       return unexpected(report);
   }
+}
+
+function pausedText(set: HideSet, filters: ActiveFilters): PausedText {
+  if (hasKind(set, 'reposted')) {
+    return REPOST_PAUSED_TEXT;
+  }
+  return filters.count ? COUNT_PAUSED_TEXT : POSTED_PAUSED_TEXT;
 }
 
 function hidingText(hiddenCount: number): string {

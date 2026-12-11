@@ -1,4 +1,5 @@
 import type { Applicants } from '@/lib/hide/applicants';
+import { plausibleListingTime } from '@/lib/hide/posted-date';
 
 export const REPOST_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const COUNT_TTL_MS = 24 * 60 * 60 * 1000;
@@ -8,11 +9,13 @@ export type RepostEntry = {
   readonly reposted: boolean;
   readonly checkedAt: number;
   readonly applicants?: Applicants;
+  readonly originalListedAt?: number;
 };
 
 export type CachedFacts = {
   readonly reposted: boolean;
   readonly applicants: Applicants | undefined;
+  readonly originalListedAt?: number;
   readonly countStale: boolean;
 };
 
@@ -29,6 +32,7 @@ export function cachedFacts(
   return {
     reposted: entry.reposted,
     applicants: countStale ? undefined : entry.applicants,
+    originalListedAt: entry.originalListedAt,
     countStale,
   };
 }
@@ -51,7 +55,11 @@ export function freshEntry(
 export function withRepostEntry(
   cache: RepostCache,
   jobId: string,
-  facts: { readonly reposted: boolean; readonly applicants?: Applicants },
+  facts: {
+    readonly reposted: boolean;
+    readonly applicants?: Applicants;
+    readonly originalListedAt?: number;
+  },
   now: number,
 ): RepostCache {
   const next = new Map(cache);
@@ -60,6 +68,7 @@ export function withRepostEntry(
     reposted: facts.reposted,
     checkedAt: now,
     ...(facts.applicants === undefined ? {} : { applicants: facts.applicants }),
+    ...(facts.originalListedAt === undefined ? {} : { originalListedAt: facts.originalListedAt }),
   });
   return pruned(next, now);
 }
@@ -90,10 +99,12 @@ export function parseStoredRepostCache(raw: unknown, now: number): RepostCache {
       Number.isFinite(value.checkedAt)
     ) {
       const applicants = parseApplicants(value.applicants);
+      const originalListedAt = plausibleListingTime(value.originalListedAt);
       entries.set(jobId, {
         reposted: value.reposted,
         checkedAt: value.checkedAt,
         ...(applicants === undefined ? {} : { applicants }),
+        ...(originalListedAt === undefined ? {} : { originalListedAt }),
       });
     }
   }

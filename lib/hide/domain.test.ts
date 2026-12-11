@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { offLimit } from './applicants.ts';
+import { DAY_MS, offPosted } from './posted-date.ts';
 import { emptyBlocklist, withBlocked } from '@/lib/block/domain';
 import {
   defaultHideSet,
@@ -15,6 +16,8 @@ import {
   withKind,
   type HideSet,
 } from './domain.ts';
+
+const readyPosted = { status: 'ready', limit: offPosted() } as const;
 
 describe('parseStoredHideSet', () => {
   test('a missing value includes applied and viewed', () => {
@@ -238,6 +241,7 @@ describe('shouldMarkHidden', () => {
     set,
     blocklist: emptyBlocklist(),
     applicantLimit: offLimit(),
+    postedLimit: offPosted(),
   });
   const card = (badges: typeof applied, company?: string) => ({ badges, company });
   const none = { applied: false, viewed: false, saved: false, reposted: false };
@@ -246,6 +250,7 @@ describe('shouldMarkHidden', () => {
     set,
     blocklist: cbre,
     applicantLimit: offLimit(),
+    postedLimit: offPosted(),
   });
 
   test('hides a blocked company with an empty hide set', () => {
@@ -261,6 +266,7 @@ describe('shouldMarkHidden', () => {
       set: emptyHideSet(),
       blocklist: withBlocked(emptyBlocklist(), 'Amazon', 1),
       applicantLimit: offLimit(),
+      postedLimit: offPosted(),
     };
     expect(shouldMarkHidden(true, amazon, card(none, 'Amazon Web Services (AWS)'))).toBe(false);
     expect(shouldMarkHidden(true, amazon, card(none, 'Amazon'))).toBe(true);
@@ -283,6 +289,7 @@ describe('shouldMarkHidden', () => {
       { status: 'unreadable' },
       { status: 'ready', list: cbre },
       readyLimit,
+      readyPosted,
     );
     expect(shouldMarkHidden(true, rulesNow, card(none, 'CBRE'))).toBe(true);
     expect(shouldMarkHidden(true, rulesNow, card(applied, 'Acme'))).toBe(false);
@@ -293,6 +300,7 @@ describe('shouldMarkHidden', () => {
       { status: 'ready', set: both },
       { status: 'unreadable' },
       readyLimit,
+      readyPosted,
     );
     expect(shouldMarkHidden(true, rulesNow, card(applied, 'Acme'))).toBe(true);
     expect(shouldMarkHidden(true, rulesNow, card(none, 'CBRE'))).toBe(false);
@@ -336,6 +344,7 @@ describe('applicant count rule', () => {
     set: emptyHideSet(),
     blocklist: emptyBlocklist(),
     applicantLimit: { enabled, max },
+    postedLimit: offPosted(),
   });
   const counted = (applicants?: number | 'over-100') => ({
     badges: none,
@@ -364,6 +373,7 @@ describe('applicant count rule', () => {
       { status: 'ready', set: defaultHideSet() },
       { status: 'ready', list: emptyBlocklist() },
       { status: 'unreadable' },
+      readyPosted,
     );
     expect(rulesNow.applicantLimit.enabled).toBe(false);
     expect(shouldMarkHidden(true, rulesNow, counted(5000))).toBe(false);
@@ -374,26 +384,107 @@ describe('applicant count rule', () => {
   test('with only the count filter on and nothing hidden the status is not "Showing every card"', () => {
     const report = jobsListReport(0);
     expect(readyPopup(emptyHideSet(), report).status.kind).toBe('showing');
-    expect(readyPopup(emptyHideSet(), report, true).status).toEqual({
+    expect(readyPopup(emptyHideSet(), report, { count: true, posted: false }).status).toEqual({
       kind: 'hiding',
       text: 'No cards to hide on this list',
     });
-    expect(readyPopup(emptyHideSet(), jobsListReport(3), true).status).toEqual({
+    expect(
+      readyPopup(emptyHideSet(), jobsListReport(3), { count: true, posted: false }).status,
+    ).toEqual({
       kind: 'hiding',
       text: '3 cards hidden on this list',
     });
   });
 
+  test('a paused check names the posted date when only the date filter is on', () => {
+    const paused = jobsListReport(0, true);
+    expect(readyPopup(emptyHideSet(), paused, { count: false, posted: true }).status).toEqual({
+      kind: 'paused',
+      text: 'Posted date check paused by LinkedIn limits',
+    });
+    expect(readyPopup(emptyHideSet(), paused).status.kind).toBe('showing');
+  });
+
+  test('with only the date filter on and nothing hidden the status is not "Showing every card"', () => {
+    expect(
+      readyPopup(emptyHideSet(), jobsListReport(0), { count: false, posted: true }).status,
+    ).toEqual({ kind: 'hiding', text: 'No cards to hide on this list' });
+  });
+
   test('a paused check names the count when only the count filter is on', () => {
     const paused = jobsListReport(0, true);
-    expect(readyPopup(emptyHideSet(), paused, true).status).toEqual({
+    expect(readyPopup(emptyHideSet(), paused, { count: true, posted: false }).status).toEqual({
       kind: 'paused',
       text: 'Applicant count check paused by LinkedIn limits',
     });
-    expect(readyPopup(withKind(emptyHideSet(), 'reposted', true), paused, true).status).toEqual({
+    expect(
+      readyPopup(withKind(emptyHideSet(), 'reposted', true), paused, {
+        count: true,
+        posted: false,
+      }).status,
+    ).toEqual({
       kind: 'paused',
       text: 'Reposted check paused by LinkedIn limits',
     });
+  });
+});
+
+describe('posted date rule', () => {
+  const none = { applied: false, viewed: false, saved: false, reposted: false };
+  const NOW = 1_800_000_000_000;
+  const within = (enabled: boolean, days: number) => ({
+    set: emptyHideSet(),
+    blocklist: emptyBlocklist(),
+    applicantLimit: offLimit(),
+    postedLimit: { enabled, days },
+  });
+  const posted = (ageMs: number | undefined) => ({
+    badges: none,
+    company: undefined,
+    postedAt: ageMs === undefined ? undefined : NOW - ageMs,
+  });
+
+  test('hides a job older than the period and keeps one inside it', () => {
+    expect(shouldMarkHidden(true, within(true, 7), posted(7 * DAY_MS + 1), NOW)).toBe(true);
+    expect(shouldMarkHidden(true, within(true, 7), posted(3 * DAY_MS), NOW)).toBe(false);
+  });
+
+  test('a job exactly at the period boundary stays visible', () => {
+    expect(shouldMarkHidden(true, within(true, 7), posted(7 * DAY_MS), NOW)).toBe(false);
+    expect(shouldMarkHidden(true, within(true, 1), posted(DAY_MS), NOW)).toBe(false);
+    expect(shouldMarkHidden(true, within(true, 1), posted(DAY_MS + 1), NOW)).toBe(true);
+  });
+
+  test('an unknown posting date keeps the card visible', () => {
+    expect(shouldMarkHidden(true, within(true, 1), posted(undefined), NOW)).toBe(false);
+  });
+
+  test('a posting time in the future counts as brand new', () => {
+    expect(shouldMarkHidden(true, within(true, 1), posted(-5 * DAY_MS), NOW)).toBe(false);
+  });
+
+  test('is off when disabled or off a jobs list', () => {
+    expect(shouldMarkHidden(true, within(false, 1), posted(90 * DAY_MS), NOW)).toBe(false);
+    expect(shouldMarkHidden(false, within(true, 1), posted(90 * DAY_MS), NOW)).toBe(false);
+  });
+
+  test('the same card crosses the boundary as the clock moves on', () => {
+    const card = posted(6 * DAY_MS + 23 * 60 * 60 * 1000);
+    expect(shouldMarkHidden(true, within(true, 7), card, NOW)).toBe(false);
+    expect(shouldMarkHidden(true, within(true, 7), card, NOW + 2 * 60 * 60 * 1000)).toBe(true);
+  });
+
+  test('an unreadable stored setting is treated as off while other rules still work', () => {
+    const rulesNow = hideRules(
+      { status: 'ready', set: defaultHideSet() },
+      { status: 'ready', list: emptyBlocklist() },
+      { status: 'ready', limit: offLimit() },
+      { status: 'unreadable' },
+    );
+    expect(rulesNow.postedLimit.enabled).toBe(false);
+    expect(shouldMarkHidden(true, rulesNow, posted(400 * DAY_MS), NOW)).toBe(false);
+    const applied = { ...none, applied: true };
+    expect(shouldMarkHidden(true, rulesNow, { badges: applied, company: undefined })).toBe(true);
   });
 });
 

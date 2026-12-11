@@ -97,4 +97,35 @@ describe('repost cache', () => {
     const parsed = parseStoredRepostCache(raw, NOW);
     expect(parsed.get('1')).toEqual({ reposted: true, checkedAt: NOW });
   });
+
+  test('a posting time is stored as an absolute time and outlives the count', () => {
+    const listed = 1_790_000_000_000;
+    const cache = withRepostEntry(
+      emptyRepostCache(),
+      '1',
+      { reposted: false, applicants: 9, originalListedAt: listed },
+      NOW,
+    );
+    const back = parseStoredRepostCache(serializeRepostCache(cache), NOW);
+    expect(back.get('1')?.originalListedAt).toBe(listed);
+    expect(cachedFacts(back, '1', NOW + COUNT_TTL_MS + 1)?.originalListedAt).toBe(listed);
+  });
+
+  test('an entry saved before posting times existed still parses, with no time', () => {
+    const raw = {
+      version: 4,
+      entries: { '1': { reposted: true, checkedAt: NOW, applicants: 12 } },
+    };
+    const parsed = parseStoredRepostCache(raw, NOW);
+    expect(parsed.get('1')).toEqual({ reposted: true, checkedAt: NOW, applicants: 12 });
+    expect(cachedFacts(parsed, '1', NOW)?.originalListedAt).toBeUndefined();
+  });
+
+  test('a bad stored posting time is dropped without losing the entry', () => {
+    const raw = {
+      version: 4,
+      entries: { '1': { reposted: true, checkedAt: NOW, originalListedAt: 'soon' } },
+    };
+    expect(parseStoredRepostCache(raw, NOW).get('1')).toEqual({ reposted: true, checkedAt: NOW });
+  });
 });

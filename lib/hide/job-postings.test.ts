@@ -55,6 +55,22 @@ describe('parseJobPostings', () => {
     });
   });
 
+  test('drops a listing time that is not in milliseconds', () => {
+    const postings = parseJobPostings({
+      included: [
+        {
+          $type: TYPE,
+          entityUrn: 'urn:li:fsd_jobPosting:9',
+          repostedJob: false,
+          originalListedAt: 1794264110,
+        },
+        { $type: TYPE, entityUrn: 'urn:li:fsd_jobPosting:8', repostedJob: false },
+      ],
+    });
+    expect(postings.get('9')?.originalListedAt).toBeUndefined();
+    expect(postings.get('8')?.originalListedAt).toBeUndefined();
+  });
+
   test('skips postings without a boolean flag and other entity types', () => {
     expect([...parseJobPostings(sample).keys()]).toEqual(['1', '2']);
   });
