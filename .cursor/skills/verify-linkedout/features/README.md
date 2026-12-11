@@ -42,6 +42,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 
 - [Hide menu](./hide-menu.md) covers the `Hide from results` switch rows: Applied, Viewed, Saved, and Reposted turning hiding on and off, and the readout and message line above them.
 - [Applicant limit](./applicant-limit.md) covers the `Limit` switch, the slider, and the number box: default off, enabling at 100, sync between the two, and persistence.
+- [Posted date](./posted-date.md) covers the `Posted limit` switch and the `Posted within` slider: default off, enabling at 1 week, moving the period, persistence and turning it off again.
 - [Blocked companies](./blocked-companies.md) covers the settings page, opened from `Open settings`: the sidebar, search, the empty state, seeded rows newest first, unblocking, an unreadable list, and the `Blocked` figure in the popup readout.
 - [Job tracker](./job-tracker.md) covers the `Job tracker` group and the settings page `Account` pane: Connect Google Sheets, the Connecting state, the Sheet and Status rows, Disconnect, the expired sign-in line, and the hidden group in a build without Google settings.
 - [Settings job tracker](./settings-job-tracker.md) covers the settings page `Job tracker` pane: the sheet's rows with search, filters, sort and a count, editing only `Status` and `Notes` with pending, failed and conflict states, rows that moved or were removed in the sheet, and every load state. It is driven against a fake Sheets server, never a real account.

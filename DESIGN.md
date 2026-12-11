@@ -319,7 +319,8 @@ Top to bottom:
 4. **Tracker problem.** Shown only when Google sign-in has expired, with the Reconnect key.
 5. **Hide from results.** Four rows, one per status.
 6. **Applicant count.** The limit row and the slider row.
-7. **Job tracker.** The sheet rows, or the Connect row.
+7. **Posted date.** The limit row and the slider row.
+8. **Job tracker.** The sheet rows, or the Connect row.
 
 Height follows content.
 
@@ -412,6 +413,7 @@ A 28px row: label in the label column, value text, and a switch at the far right
 
 - **Hide rows.** Label is the status (Applied, Viewed, Saved, Reposted). Value is `Hidden` or `Shown`. Changing a row saves at once.
 - **Limit row.** Label `Limit`, value `Hide over N` or `Off`.
+- **Posted limit row.** Label `Posted limit`, value `Hide older than 1 week` or `Off`. Its group is titled `Posted date (first listing)` so the date meant is clear.
 
 ### Switch
 
@@ -420,6 +422,10 @@ A 28px row: label in the label column, value text, and a switch at the far right
 ### Slider Row
 
 Label `Max applicants`, a 4px track in Rule with the filled part in Blue and a 14px round thumb outlined in Blue, then a 56px number box with tabular digits. It moves through 13 stops from 10 to 2000. The row is at 50% opacity while the limit is off.
+
+### Posted Slider Row
+
+Label `Posted within`, the same 4px track and 14px thumb as the slider row, then a 56px right-aligned value in tabular digits (`24 hours`, `3 days`, `1 week`, `2 weeks`, `1 month`) in place of a number box. It moves through 5 stops. The row is at 50% opacity while the limit is off.
 
 ### Key
 
@@ -473,7 +479,7 @@ The extension's Key at larger sizes. Same face, Rule border, heavier Key edge, B
 
 ### Tally Line
 
-One line of figures in Tally type between hairlines, separated by middle dots: the total jobs, then applied, viewed, saved, reposted, from agencies, and over the limit when that applies, then `N still showing` in Blue text. Each figure is Ink at 700 with tabular digits, each label Pencil. When the demo hides a group, a 2px Blue rule draws through that figure at just above its midline; it stays readable. A screen reader hears one sentence with each cleared group said as cleared.
+One line of figures in Tally type between hairlines, separated by middle dots: the total jobs, then applied, viewed, saved, reposted, from agencies, then over the limit and posted too long ago when they apply, then `N still showing` in Blue text. Each figure is Ink at 700 with tabular digits, each label Pencil. When the demo hides a group, a 2px Blue rule draws through that figure at just above its midline; it stays readable. A screen reader hears one sentence with each cleared group said as cleared.
 
 ### Demo Frame
 
