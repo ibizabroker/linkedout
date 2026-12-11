@@ -165,6 +165,10 @@ async function startDaemon(runId: string): Promise<void> {
   await mkdir(userDataDir, { recursive: true });
   await mkdir(ARTIFACTS_ROOT, { recursive: true });
 
+  const fakeGoogle = process.env.LINKEDOUT_VERIFY_FAKE_GOOGLE;
+  if (fakeGoogle) {
+    process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
+  }
   const context = await chromium.launchPersistentContext(userDataDir, {
     channel: 'chromium',
     headless: false,
@@ -175,6 +179,20 @@ async function startDaemon(runId: string): Promise<void> {
       '--no-default-browser-check',
     ],
   });
+
+  if (fakeGoogle) {
+    await context.route(/^https:\/\/(sheets|www)\.googleapis\.com\//, async (route) => {
+      const original = new URL(route.request().url());
+      try {
+        const response = await route.fetch({
+          url: `${fakeGoogle}${original.pathname}${original.search}`,
+        });
+        await route.fulfill({ response });
+      } catch {
+        await route.abort('connectionrefused').catch(() => undefined);
+      }
+    });
+  }
 
   let worker = context.serviceWorkers()[0];
   if (!worker) {
