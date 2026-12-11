@@ -1,3 +1,4 @@
+import { parsePostedDocument, serializePosted, type PostedLimit } from '@/lib/hide/posted-date';
 import { parseLimitDocument, serializeLimit, type ApplicantLimit } from '@/lib/hide/applicants';
 import {
   failedPageReport,
@@ -8,6 +9,7 @@ import {
 
 export const PAGE_REPORT_PORT = 'linkedout-page-report';
 const PREVIEW_LIMIT = 'preview-limit';
+const PREVIEW_POSTED = 'preview-posted';
 
 export function serializePreview(limit: ApplicantLimit): {
   readonly type: typeof PREVIEW_LIMIT;
@@ -21,6 +23,20 @@ export function parsePreviewMessage(raw: unknown): ApplicantLimit | undefined {
     return undefined;
   }
   return parseLimitDocument(raw.document);
+}
+
+export function serializePostedPreview(limit: PostedLimit): {
+  readonly type: typeof PREVIEW_POSTED;
+  readonly document: ReturnType<typeof serializePosted>;
+} {
+  return { type: PREVIEW_POSTED, document: serializePosted(limit) };
+}
+
+export function parsePostedPreviewMessage(raw: unknown): PostedLimit | undefined {
+  if (!isRecord(raw) || raw.type !== PREVIEW_POSTED) {
+    return undefined;
+  }
+  return parsePostedDocument(raw.document);
 }
 
 export function serializePageReport(report: PageReport): {

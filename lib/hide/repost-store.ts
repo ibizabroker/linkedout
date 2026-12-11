@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser';
 import type { Applicants } from '@/lib/hide/applicants';
 import { parseApplicants } from '@/lib/hide/repost-cache';
+import { plausibleListingTime } from '@/lib/hide/posted-date';
 import type { RepostFacts } from '@/lib/hide/job-postings';
 import {
   emptyRepostCache,
@@ -46,6 +47,7 @@ export function recordReposts(results: ReadonlyMap<string, RepostFacts>): void {
     jobId,
     reposted: facts.reposted,
     applicants: facts.applicants,
+    originalListedAt: facts.originalListedAt,
   }));
   void browser.runtime.sendMessage({ type: RECORD_REPOST, records }).catch(() => undefined);
 }
@@ -83,8 +85,8 @@ export function startRepostCacheOwner(): void {
       const stored = await browser.storage.local.get(REPOST_CACHE_KEY);
       const now = Date.now();
       let cache = parseStoredRepostCache(stored[REPOST_CACHE_KEY], now);
-      for (const { jobId, reposted, applicants } of message.records) {
-        cache = withRepostEntry(cache, jobId, { reposted, applicants }, now);
+      for (const { jobId, reposted, applicants, originalListedAt } of message.records) {
+        cache = withRepostEntry(cache, jobId, { reposted, applicants, originalListedAt }, now);
       }
       await browser.storage.local.set({ [REPOST_CACHE_KEY]: serializeRepostCache(cache) });
     });
@@ -97,6 +99,7 @@ type RepostRecord = {
   readonly jobId: string;
   readonly reposted: boolean;
   readonly applicants?: Applicants;
+  readonly originalListedAt?: number;
 };
 
 function isRecordMessage(message: unknown): message is {
@@ -121,6 +124,8 @@ function isRecord(value: unknown): value is RepostRecord {
     typeof record.jobId === 'string' &&
     /^\d+$/.test(record.jobId) &&
     typeof record.reposted === 'boolean' &&
-    (record.applicants === undefined || parseApplicants(record.applicants) !== undefined)
+    (record.applicants === undefined || parseApplicants(record.applicants) !== undefined) &&
+    (record.originalListedAt === undefined ||
+      plausibleListingTime(record.originalListedAt) !== undefined)
   );
 }

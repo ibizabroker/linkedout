@@ -1,5 +1,6 @@
 import { pageFetch } from '@/lib/page-fetch';
 import type { Applicants } from '@/lib/hide/applicants';
+import { plausibleListingTime } from '@/lib/hide/posted-date';
 
 export const MAX_POSTINGS_PER_REQUEST = 25;
 
@@ -43,7 +44,7 @@ export function parseJobPostings(json: unknown): Map<string, RepostFacts> {
       postings.set(jobId, {
         reposted: item.repostedJob,
         applicants: finiteNumber(item.numApplies),
-        originalListedAt: finiteNumber(item.originalListedAt),
+        originalListedAt: plausibleListingTime(item.originalListedAt),
       });
     }
   }

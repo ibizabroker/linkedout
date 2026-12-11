@@ -4,6 +4,7 @@ import { jobViews, tally } from './state';
 
 const HIDE_SET = 'linkedout/hide-set/replace';
 const LIMIT = 'linkedout/applicant-limit/replace';
+const POSTED = 'linkedout/posted-limit/replace';
 const BLOCK = 'linkedout/blocklist/block';
 const UNBLOCK = 'linkedout/blocklist/unblock';
 const TRACKER = 'linkedout/tracker';
@@ -26,6 +27,10 @@ function hideKinds(store: DemoStore, kinds: readonly string[]): Promise<unknown>
 
 function limit(store: DemoStore, enabled: boolean, max: number): Promise<unknown> {
   return send(store, { type: LIMIT, document: { version: 1, enabled, max } });
+}
+
+function posted(store: DemoStore, enabled: boolean, days: number): Promise<unknown> {
+  return send(store, { type: POSTED, document: { version: 1, enabled, days } });
 }
 
 function hiddenIds(store: DemoStore): string[] {
@@ -89,6 +94,42 @@ describe('hiding', () => {
     await limit(store, true, 25);
     expect(hiddenIds(store)).toContain('4101');
     expect(hiddenIds(store)).not.toContain('4108');
+  });
+
+  test('the posted date limit hides jobs older than the period only while enabled', async () => {
+    const store = newStore();
+    await posted(store, false, 7);
+    expect(hiddenIds(store)).toEqual([]);
+    await posted(store, true, 7);
+    expect(hiddenIds(store)).toEqual(['4109']);
+    await posted(store, true, 3);
+    expect(hiddenIds(store)).toEqual(['4102', '4105', '4106', '4109', '4112']);
+    await posted(store, true, 1);
+    expect(hiddenIds(store).length).toBe(9);
+    expect(store.storage()['posted-limit']).toEqual({ version: 1, enabled: true, days: 1 });
+    expect(tally(store.getState()).tooOld.cleared).toBe(true);
+    await posted(store, false, 1);
+    expect(hiddenIds(store)).toEqual([]);
+  });
+
+  test('a posted date preview applies until the stored value changes or the port closes', async () => {
+    const store = newStore();
+    const handle = store.openPageReport(() => undefined);
+    handle.receive({ type: 'preview-posted', document: { version: 1, enabled: true, days: 1 } });
+    expect(hiddenIds(store).length).toBe(9);
+    handle.close();
+    expect(hiddenIds(store)).toEqual([]);
+  });
+
+  test('a rejected posted date document is refused', async () => {
+    const store = newStore();
+    let refused = false;
+    await send(store, { type: POSTED, document: { version: 1, enabled: true, days: 0 } }).catch(
+      () => {
+        refused = true;
+      },
+    );
+    expect(refused).toBe(true);
   });
 
   test('a preview from the page report port applies until the stored limit changes', async () => {
@@ -311,6 +352,7 @@ describe('tally', () => {
       reposted: { count: 2, cleared: false },
       agencies: { count: 5, cleared: false },
       overLimit: { count: 0, cleared: false },
+      tooOld: { count: 0, cleared: false },
     });
   });
 

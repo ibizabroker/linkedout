@@ -1,3 +1,4 @@
+import { relativeAgeMs } from '@/lib/hide/posted-date';
 import type { Workplace } from '@/lib/tracker/job-facts';
 
 export type DemoJob = {
@@ -7,6 +8,7 @@ export type DemoJob = {
   readonly location: string;
   readonly workplace: Workplace;
   readonly postedAgo: string;
+  readonly postedAgeMs: number | undefined;
   readonly applicants: number;
   readonly easyApply: boolean;
   readonly applied: boolean;
@@ -99,6 +101,7 @@ function job(
     location,
     workplace,
     postedAgo,
+    postedAgeMs: relativeAgeMs(postedAgo),
     applicants,
     easyApply: flags.easyApply ?? false,
     applied: flags.applied ?? false,

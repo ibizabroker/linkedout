@@ -1,6 +1,11 @@
 import { parseLimitDocument, serializeLimit } from '@/lib/hide/applicants';
 import { parseReplaceDocument, serializeHideSet } from '@/lib/hide/domain';
-import { parsePreviewMessage, serializePageReport } from '@/lib/hide/page-report';
+import { parsePostedDocument, serializePosted } from '@/lib/hide/posted-date';
+import {
+  parsePostedPreviewMessage,
+  parsePreviewMessage,
+  serializePageReport,
+} from '@/lib/hide/page-report';
 import type { Status } from '@/lib/tracker/columns';
 import { serializeStats } from '@/lib/stats/cache';
 import {
@@ -28,6 +33,8 @@ import {
   withConnection,
   withHideSet,
   withLimit,
+  withPosted,
+  withPostedPreview,
   withNewSheet,
   withPreview,
   withRenewedSignIn,
@@ -42,6 +49,7 @@ import {
 
 const REPLACE_HIDE_SET = 'linkedout/hide-set/replace';
 const REPLACE_LIMIT = 'linkedout/applicant-limit/replace';
+const REPLACE_POSTED = 'linkedout/posted-limit/replace';
 const BLOCK_COMPANY = 'linkedout/blocklist/block';
 const UNBLOCK_COMPANY = 'linkedout/blocklist/unblock';
 
@@ -234,6 +242,14 @@ export function createDemoStore(options: StoreOptions = {}): DemoStore {
           commit(withLimit(state, limit));
           return Promise.resolve(serializeLimit(limit));
         }
+        case REPLACE_POSTED: {
+          const posted = parsePostedDocument(message.document);
+          if (posted === undefined) {
+            return Promise.reject(new Error('Rejected posted limit replace'));
+          }
+          commit(withPosted(state, posted));
+          return Promise.resolve(serializePosted(posted));
+        }
         case BLOCK_COMPANY:
         case UNBLOCK_COMPANY: {
           const name = message.name;
@@ -270,10 +286,19 @@ export function createDemoStore(options: StoreOptions = {}): DemoStore {
           if (limit !== undefined && reports.has(report)) {
             commit(withPreview(state, limit));
           }
+          const posted = parsePostedPreviewMessage(message);
+          if (posted !== undefined && reports.has(report)) {
+            commit(withPostedPreview(state, posted));
+          }
         },
         close() {
-          if (reports.delete(report) && state.preview !== undefined) {
-            commit(withPreview(state, undefined));
+          if (reports.delete(report)) {
+            if (state.preview !== undefined) {
+              commit(withPreview(state, undefined));
+            }
+            if (state.postedPreview !== undefined) {
+              commit(withPostedPreview(state, undefined));
+            }
           }
         },
       };

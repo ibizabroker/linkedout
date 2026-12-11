@@ -28,6 +28,7 @@ export type RepostChecker = {
   want(jobId: string): void;
   isReposted(jobId: string): boolean;
   applicantsOf(jobId: string): Applicants | undefined;
+  postedAtOf(jobId: string): number | undefined;
   countNeeded(needed: boolean): void;
   clear(): void;
   pauseUntil(timestamp: number): void;
@@ -218,6 +219,13 @@ export function createRepostChecker(deps: RepostCheckerDeps): RepostChecker {
         return known.applicants;
       }
       return fallback ? deps.cached(jobId)?.applicants : undefined;
+    },
+    postedAtOf(jobId) {
+      const known = facts.get(jobId);
+      if (known !== undefined) {
+        return known.originalListedAt;
+      }
+      return fallback ? deps.cached(jobId)?.originalListedAt : undefined;
     },
     countNeeded(needed) {
       countNeeded = needed;

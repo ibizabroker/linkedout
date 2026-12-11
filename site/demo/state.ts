@@ -7,6 +7,7 @@ import {
   type Blocklist,
 } from '@/lib/block/domain';
 import { offLimit, serializeLimit, type ApplicantLimit } from '@/lib/hide/applicants';
+import { offPosted, serializePosted, type PostedLimit } from '@/lib/hide/posted-date';
 import {
   emptyHideSet,
   hasKind,
@@ -42,6 +43,7 @@ import { demoHistory } from './history';
 import { DEMO_JOBS, type DemoJob } from './jobs';
 
 export const DEMO_SPREADSHEET_ID = 'demo';
+const DEMO_NOW = 1_800_000_000_000;
 
 export type DemoTab = 'jobs' | 'settings' | 'sheet';
 
@@ -57,6 +59,8 @@ export type DemoState = {
   readonly hideSet: HideSet;
   readonly limit: ApplicantLimit;
   readonly preview: ApplicantLimit | undefined;
+  readonly posted: PostedLimit;
+  readonly postedPreview: PostedLimit | undefined;
   readonly blocklist: Blocklist;
   readonly connection: Connection | null;
   readonly sync: SyncState;
@@ -87,6 +91,7 @@ export type Tally = {
   readonly reposted: TallySegment;
   readonly agencies: TallySegment;
   readonly overLimit: TallySegment;
+  readonly tooOld: TallySegment;
 };
 
 export function initialState(): DemoState {
@@ -97,6 +102,8 @@ export function initialState(): DemoState {
     hideSet: emptyHideSet(),
     limit: offLimit(),
     preview: undefined,
+    posted: offPosted(),
+    postedPreview: undefined,
     blocklist: emptyBlocklist(),
     connection: null,
     sync: emptySync(),
@@ -112,20 +119,27 @@ export function jobViews(state: DemoState): readonly JobView[] {
     { status: 'ready', set: state.hideSet },
     { status: 'ready', list: state.blocklist },
     { status: 'ready', limit: state.preview ?? state.limit },
+    { status: 'ready', limit: state.postedPreview ?? state.posted },
   );
   return DEMO_JOBS.map((base) => {
     const applied = state.applied.includes(base.id);
     const job = { ...base, applied };
-    const hidden = shouldMarkHidden(true, rules, {
-      badges: {
-        applied,
-        viewed: job.viewed,
-        saved: job.saved,
-        reposted: job.reposted,
+    const hidden = shouldMarkHidden(
+      true,
+      rules,
+      {
+        badges: {
+          applied,
+          viewed: job.viewed,
+          saved: job.saved,
+          reposted: job.reposted,
+        },
+        company: job.company,
+        applicants: job.applicants,
+        postedAt: postedAtOf(job),
       },
-      company: job.company,
-      applicants: job.applicants,
-    });
+      DEMO_NOW,
+    );
     return { ...job, hidden, blocked: isBlocked(state.blocklist, job.company) };
   });
 }
@@ -144,6 +158,7 @@ export function tally(state: DemoState): Tally {
     segment(members, hasKind(state.hideSet, kind));
   const agencies = views.filter((job) => job.agency);
   const overLimit = overLimitJobs(state).length;
+  const tooOld = tooOldJobs(state).length;
   return {
     total: views.length,
     visible: views.filter((job) => !job.hidden).length,
@@ -168,6 +183,7 @@ export function tally(state: DemoState): Tally {
       agencies.every((job) => job.blocked),
     ),
     overLimit: { count: overLimit, cleared: overLimit > 0 },
+    tooOld: { count: tooOld, cleared: tooOld > 0 },
   };
 }
 
@@ -176,6 +192,7 @@ function overLimitJobs(state: DemoState): readonly DemoJob[] {
     { status: 'ready', set: emptyHideSet() },
     { status: 'ready', list: emptyBlocklist() },
     { status: 'ready', limit: state.preview ?? state.limit },
+    { status: 'ready', limit: offPosted() },
   );
   return DEMO_JOBS.filter((job) =>
     shouldMarkHidden(true, rules, {
@@ -186,6 +203,31 @@ function overLimitJobs(state: DemoState): readonly DemoJob[] {
   );
 }
 
+function tooOldJobs(state: DemoState): readonly DemoJob[] {
+  const rules = hideRules(
+    { status: 'ready', set: emptyHideSet() },
+    { status: 'ready', list: emptyBlocklist() },
+    { status: 'ready', limit: offLimit() },
+    { status: 'ready', limit: state.postedPreview ?? state.posted },
+  );
+  return DEMO_JOBS.filter((job) =>
+    shouldMarkHidden(
+      true,
+      rules,
+      {
+        badges: { applied: false, viewed: false, saved: false, reposted: false },
+        company: job.company,
+        postedAt: postedAtOf(job),
+      },
+      DEMO_NOW,
+    ),
+  );
+}
+
+function postedAtOf(job: DemoJob): number | undefined {
+  return job.postedAgeMs === undefined ? undefined : DEMO_NOW - job.postedAgeMs;
+}
+
 export function trackedSummary(state: DemoState): SyncSummary {
   return summarizeSync(state.sync, state.authExpired);
 }
@@ -194,6 +236,7 @@ export function storageOf(state: DemoState): Record<string, unknown> {
   const stored: Record<string, unknown> = {
     'hide-set': serializeHideSet(state.hideSet),
     'applicant-limit': serializeLimit(state.limit),
+    'posted-limit': serializePosted(state.posted),
     blocklist: serializeBlocklist(state.blocklist),
     tracker: serializeTracker(state.connection),
     'tracker-written': serializeWritten(state.sync),
@@ -219,6 +262,17 @@ export function withHideSet(state: DemoState, hideSet: HideSet): DemoState {
 
 export function withLimit(state: DemoState, limit: ApplicantLimit): DemoState {
   return { ...state, limit, preview: undefined, switched: true };
+}
+
+export function withPosted(state: DemoState, posted: PostedLimit): DemoState {
+  return { ...state, posted, postedPreview: undefined, switched: true };
+}
+
+export function withPostedPreview(
+  state: DemoState,
+  postedPreview: PostedLimit | undefined,
+): DemoState {
+  return { ...state, postedPreview };
 }
 
 export function withPreview(state: DemoState, preview: ApplicantLimit | undefined): DemoState {

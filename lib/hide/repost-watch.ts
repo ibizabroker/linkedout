@@ -1,6 +1,6 @@
 import type { Applicants } from '@/lib/hide/applicants';
 import { fetchJobPostings, type PostingsOutcome } from '@/lib/hide/job-postings';
-import { fetchJobPage, jobIdOf } from '@/lib/hide/job-page';
+import { fetchJobPage, jobIdOf, postingFactsOf } from '@/lib/hide/job-page';
 import {
   emptyRepostCache,
   cachedFacts,
@@ -19,9 +19,10 @@ import {
 export type RepostWatch = {
   isReposted(jobId: string): boolean;
   applicantsOf(jobId: string): Applicants | undefined;
+  postedAtOf(jobId: string): number | undefined;
   track(
     cards: Iterable<Element>,
-    needs: { readonly reposts: boolean; readonly counts: boolean },
+    needs: { readonly reposts: boolean; readonly counts: boolean; readonly dates: boolean },
   ): void;
   isPaused(): boolean;
   stop(): void;
@@ -30,7 +31,7 @@ export type RepostWatch = {
 async function fetchOnePosting(jobId: string): Promise<PostingsOutcome> {
   const outcome = await fetchJobPage(jobId);
   return outcome.kind === 'page'
-    ? { kind: 'ok', postings: new Map([[jobId, outcome.facts]]) }
+    ? { kind: 'ok', postings: new Map([[jobId, postingFactsOf(outcome.facts, Date.now())]]) }
     : outcome;
 }
 
@@ -76,9 +77,10 @@ export function startRepostWatch(onChange: () => void): RepostWatch {
   return {
     isReposted: (jobId) => checker.isReposted(jobId),
     applicantsOf: (jobId) => checker.applicantsOf(jobId),
+    postedAtOf: (jobId) => checker.postedAtOf(jobId),
     track(cards, needs) {
       checker.countNeeded(needs.counts);
-      if (!needs.reposts && !needs.counts) {
+      if (!needs.reposts && !needs.counts && !needs.dates) {
         checker.clear();
         return;
       }

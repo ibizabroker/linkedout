@@ -296,3 +296,56 @@ describe('repost checker, applicant counts', () => {
     expect(h.singles[1]!.at - h.singles[0]!.at).toBe(SINGLE_GAP_MS);
   });
 });
+
+describe('repost checker, posting times', () => {
+  test('the batch answer gives the original listing time and clear forgets it', async () => {
+    const h = harness((asked) => ({
+      kind: 'ok',
+      postings: new Map(
+        asked.map((id) => [id, { reposted: true, originalListedAt: 1_790_000_000_000 }]),
+      ),
+    }));
+    h.checker.want('1');
+    await h.advanceTo(0);
+    expect(h.checker.postedAtOf('1')).toBe(1_790_000_000_000);
+    h.checker.clear();
+    expect(h.checker.postedAtOf('1')).toBeUndefined();
+  });
+
+  test('a posting without a time is unknown', async () => {
+    const h = harness(all);
+    h.checker.want('1');
+    await h.advanceTo(0);
+    expect(h.checker.postedAtOf('1')).toBeUndefined();
+  });
+
+  test('a cached time is read in fallback and the job is not downloaded', async () => {
+    const h = harness(() => ({ kind: 'failed' }), all);
+    h.cache.set('1', {
+      reposted: false,
+      applicants: undefined,
+      countStale: false,
+      originalListedAt: 1_790_000_000_000,
+    });
+    h.checker.want('1');
+    await h.advanceTo(10_000);
+    expect(h.singles).toEqual([]);
+    expect(h.checker.postedAtOf('1')).toBe(1_790_000_000_000);
+  });
+
+  test('a downloaded job page is recorded with its time', async () => {
+    const h = harness(
+      () => ({ kind: 'failed' }),
+      (asked) => ({
+        kind: 'ok',
+        postings: new Map(
+          asked.map((id) => [id, { reposted: false, originalListedAt: 1_790_000_000_000 }]),
+        ),
+      }),
+    );
+    h.checker.want('1');
+    await h.advanceTo(10_000);
+    expect(h.recorded).toEqual(['1']);
+    expect(h.checker.postedAtOf('1')).toBe(1_790_000_000_000);
+  });
+});
