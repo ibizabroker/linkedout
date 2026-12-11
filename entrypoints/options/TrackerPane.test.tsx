@@ -61,6 +61,7 @@ describe('Job tracker pane states', () => {
   test('offers Connect Google Sheets when not connected', () => {
     const html = renderToStaticMarkup(
       <TrackerPane
+        active
         session={{
           view: { kind: 'disconnected', busy: false },
           act: noop,
@@ -75,6 +76,7 @@ describe('Job tracker pane states', () => {
   test('says the sheet was not found with a New sheet key', () => {
     const html = renderToStaticMarkup(
       <TrackerPane
+        active
         session={{
           view: { kind: 'missing', sheet, sync: NO_SYNC, busy: false },
           act: noop,

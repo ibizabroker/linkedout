@@ -15,7 +15,7 @@ import {
   type EditField,
   type TrackerRow,
 } from '@/lib/tracker/sheet-grid';
-import type { RowsSession } from '@/lib/ui/tracker-rows';
+import { warnBeforeLeaving, type RowsSession } from '@/lib/ui/tracker-rows';
 
 const PROBLEM_TEXT: Readonly<Record<SaveProblem, string>> = {
   error: "Couldn't reach Google.",
@@ -110,8 +110,8 @@ export function JobRow(props: {
           value={shownValue(state, row, 'Notes')}
           disabled={!canEdit('Notes')}
           invalid={state.edits[editKey(row.key, 'Notes')]?.phase === 'failed'}
-          onCommit={(value) => {
-            session.change(row.key, 'Notes', value);
+          onCommit={(value, seen) => {
+            session.change(row.key, 'Notes', value, seen);
           }}
         />
       </div>
@@ -171,21 +171,30 @@ function StatusSelect(props: {
   );
 }
 
+type NoteDraft = { readonly seen: string; readonly text: string };
+
 function NotesField(props: {
   readonly label: string;
   readonly value: string;
   readonly disabled: boolean;
   readonly invalid: boolean;
-  readonly onCommit: (value: string) => void;
+  readonly onCommit: (value: string, seen: string) => void;
 }): ReactElement {
-  const [text, setText] = useState(props.value);
-  const focused = useRef(false);
+  const [draft, setDraft] = useState<NoteDraft | undefined>(undefined);
   const cancelled = useRef(false);
+  const commitLeftover = useRef<() => void>(undefined);
+  const { onCommit } = props;
   useEffect(() => {
-    if (!focused.current) {
-      setText(props.value);
+    if (draft === undefined || draft.text === draft.seen) {
+      commitLeftover.current = undefined;
+      return;
     }
-  }, [props.value]);
+    commitLeftover.current = () => {
+      onCommit(draft.text, draft.seen);
+    };
+    return warnBeforeLeaving();
+  }, [draft, onCommit]);
+  useEffect(() => () => commitLeftover.current?.(), []);
   return (
     <textarea
       aria-label={`Notes for ${props.label}`}
@@ -194,28 +203,25 @@ function NotesField(props: {
       rows={2}
       maxLength={NOTES_LIMIT}
       placeholder={props.disabled ? '' : 'Add a note'}
-      value={text}
+      value={draft?.text ?? props.value}
       readOnly={props.disabled}
-      onFocus={() => {
-        focused.current = true;
-      }}
       onChange={(event) => {
-        setText(event.target.value);
+        setDraft({
+          seen: draft?.seen ?? props.value,
+          text: event.target.value,
+        });
       }}
       onBlur={() => {
-        focused.current = false;
+        setDraft(undefined);
         if (cancelled.current) {
           cancelled.current = false;
-          return;
-        }
-        if (text !== props.value) {
-          props.onCommit(text);
+        } else if (draft !== undefined && draft.text !== draft.seen) {
+          onCommit(draft.text, draft.seen);
         }
       }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           cancelled.current = true;
-          setText(props.value);
           event.currentTarget.blur();
         } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
           event.currentTarget.blur();

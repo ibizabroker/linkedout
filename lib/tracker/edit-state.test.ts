@@ -209,3 +209,21 @@ describe('refreshing while editing', () => {
     expect(state.edits[editKey(a.key, 'Notes')]?.theirs).toBe('theirs');
   });
 });
+
+test('an edit started before a refresh is checked against the value it started from', () => {
+  const fresh = (notes: string): RowsEvent => ({
+    type: 'loaded',
+    rows: [jobRow({ jobId: '1', notes })],
+    editable: ['Status', 'Notes'],
+  });
+  const state = run(fresh('first'), fresh('typed in the sheet'), {
+    type: 'changed',
+    rowKey: a.key,
+    field: 'Notes',
+    value: 'mine',
+    seen: 'first',
+  });
+  const edit = state.edits[editKey(a.key, 'Notes')];
+  expect(edit?.base).toBe('first');
+  expect(edit?.draft).toBe('mine');
+});

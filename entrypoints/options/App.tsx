@@ -91,11 +91,12 @@ export default function App(): ReactElement {
         <div
           className={`mx-auto flex min-h-full flex-col ${pane === 'tracker' ? 'max-w-[1040px]' : 'max-w-[760px]'}`}
         >
+          {accountAvailable ? (
+            <TrackerPane session={tracker} active={pane === 'tracker'} />
+          ) : null}
           {pane === 'account' ? (
             <AccountPane session={tracker} />
-          ) : pane === 'tracker' ? (
-            <TrackerPane session={tracker} />
-          ) : pane === 'stats' ? (
+          ) : pane === 'tracker' ? null : pane === 'stats' ? (
             <StatsPane session={tracker} />
           ) : (
             <BlockedCompaniesPane

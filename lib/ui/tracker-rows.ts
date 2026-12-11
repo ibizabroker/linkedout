@@ -22,13 +22,27 @@ export type RowsSession = {
   readonly load: RowsLoad;
   readonly refreshing: boolean;
   readonly refresh: () => void;
-  readonly change: (rowKey: string, field: EditField, value: string) => void;
+  readonly change: (rowKey: string, field: EditField, value: string, seen?: string) => void;
   readonly retry: (rowKey: string, field: EditField) => void;
   readonly keepMine: (rowKey: string, field: EditField) => void;
   readonly discard: (rowKey: string, field: EditField) => void;
 };
 
-export function useTrackerRows(enabled: boolean, jobsAdded: number): RowsSession {
+export function warnBeforeLeaving(): () => void {
+  const warn = (event: BeforeUnloadEvent): void => {
+    event.preventDefault();
+  };
+  window.addEventListener('beforeunload', warn);
+  return () => {
+    window.removeEventListener('beforeunload', warn);
+  };
+}
+
+export function useTrackerRows(
+  enabled: boolean,
+  jobsAdded: number,
+  signInExpired: boolean,
+): RowsSession {
   const [state, dispatch] = useReducer(rowsReducer, EMPTY_ROWS);
   const [load, setLoad] = useState<RowsLoad>({ kind: 'loading' });
   const [refreshing, setRefreshing] = useState(false);
@@ -97,7 +111,10 @@ export function useTrackerRows(enabled: boolean, jobsAdded: number): RowsSession
       latest.current += 1;
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [enabled, run, refresh]);
+  }, [enabled, signInExpired, run, refresh]);
+
+  const unsaved = pendingEdits(state).length > 0;
+  useEffect(() => (unsaved ? warnBeforeLeaving() : undefined), [unsaved]);
 
   const lastAdded = useRef(jobsAdded);
   useEffect(() => {
@@ -158,8 +175,8 @@ export function useTrackerRows(enabled: boolean, jobsAdded: number): RowsSession
     load,
     refreshing,
     refresh,
-    change: (rowKey, field, value) => {
-      dispatch({ type: 'changed', rowKey, field, value });
+    change: (rowKey, field, value, seen) => {
+      dispatch({ type: 'changed', rowKey, field, value, seen });
     },
     retry: (rowKey, field) => {
       dispatch({ type: 'retried', rowKey, field });
