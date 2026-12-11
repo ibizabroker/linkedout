@@ -28,7 +28,7 @@ export type RowsSession = {
   readonly discard: (rowKey: string, field: EditField) => void;
 };
 
-export function useTrackerRows(enabled: boolean): RowsSession {
+export function useTrackerRows(enabled: boolean, jobsAdded: number): RowsSession {
   const [state, dispatch] = useReducer(rowsReducer, EMPTY_ROWS);
   const [load, setLoad] = useState<RowsLoad>({ kind: 'loading' });
   const [refreshing, setRefreshing] = useState(false);
@@ -98,6 +98,16 @@ export function useTrackerRows(enabled: boolean): RowsSession {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [enabled, run, refresh]);
+
+  const lastAdded = useRef(jobsAdded);
+  useEffect(() => {
+    if (lastAdded.current !== jobsAdded) {
+      lastAdded.current = jobsAdded;
+      if (enabled) {
+        run();
+      }
+    }
+  }, [enabled, jobsAdded, run]);
 
   useEffect(() => {
     for (const edit of pendingEdits(state)) {

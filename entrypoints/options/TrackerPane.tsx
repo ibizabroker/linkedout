@@ -47,6 +47,7 @@ export function TrackerPane(props: {
           session={session}
           sheet={view.sheet}
           expired={isSignInExpired(view)}
+          jobsAdded={view.sync.added}
         />
       ) : view.kind === 'missing' ? (
         <Problem text="Sheet not found.">
@@ -83,8 +84,9 @@ function Connected(props: {
   readonly session: TrackerSession;
   readonly sheet: TrackerSheet;
   readonly expired: boolean;
+  readonly jobsAdded: number;
 }): ReactElement {
-  const rows = useTrackerRows(true);
+  const rows = useTrackerRows(true, props.jobsAdded);
   return (
     <Jobs
       rows={rows}
@@ -145,6 +147,19 @@ export function Jobs(props: {
   );
 }
 
+function RefreshKey(props: { readonly rows: RowsSession }): ReactElement {
+  return (
+    <Key
+      iconOnly
+      busy={props.rows.refreshing}
+      icon={<RefreshIcon />}
+      aria-label="Refresh from sheet"
+      title="Refresh from sheet"
+      onClick={props.rows.refresh}
+    />
+  );
+}
+
 function TryAgainKey(props: { readonly rows: RowsSession }): ReactElement {
   return (
     <Key
@@ -197,6 +212,7 @@ function Loaded(props: {
   if (total === 0) {
     return (
       <Problem text="No jobs in your sheet yet. Jobs you apply to on LinkedIn are added here.">
+        <RefreshKey rows={rows} />
         <OpenSheetKey sheet={sheet} />
       </Problem>
     );
@@ -299,14 +315,7 @@ function Loaded(props: {
             ? `Updated ${relativeTime(load.readAt, now)}`
             : null}
         </span>
-        <Key
-          iconOnly
-          busy={rows.refreshing}
-          icon={<RefreshIcon />}
-          aria-label="Refresh from sheet"
-          title="Refresh from sheet"
-          onClick={rows.refresh}
-        />
+        <RefreshKey rows={rows} />
         <OpenSheetKey sheet={sheet} />
       </div>
       {refreshFailed ? (
