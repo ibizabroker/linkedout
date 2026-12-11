@@ -121,7 +121,7 @@ export function PostedDateSection(props: {
   return (
     <Group label="Posted date (first listing)">
       <Switch
-        label="Limit"
+        label="Posted limit"
         value={limit.enabled ? `Hide older than ${postedLabel(days)}` : 'Off'}
         checked={limit.enabled}
         onCheckedChange={setEnabled}
