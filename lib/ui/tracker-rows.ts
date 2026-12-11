@@ -35,12 +35,13 @@ export function useTrackerRows(enabled: boolean): RowsSession {
   const latest = useRef(0);
   const sending = useRef(new Set<string>());
   const loadRef = useRef(load);
-  loadRef.current = load;
+  useEffect(() => {
+    loadRef.current = load;
+  }, [load]);
 
-  const refresh = useCallback((): void => {
+  const run = useCallback((): void => {
     latest.current += 1;
     const mine = latest.current;
-    setRefreshing(true);
     const settle = (next: (previous: RowsLoad) => RowsLoad): void => {
       if (mine === latest.current) {
         setRefreshing(false);
@@ -72,12 +73,16 @@ export function useTrackerRows(enabled: boolean): RowsSession {
       },
     );
   }, []);
+  const refresh = useCallback((): void => {
+    setRefreshing(true);
+    run();
+  }, [run]);
 
   useEffect(() => {
     if (!enabled) {
       return;
     }
-    refresh();
+    run();
     const onVisible = (): void => {
       const current = loadRef.current;
       if (
@@ -92,7 +97,7 @@ export function useTrackerRows(enabled: boolean): RowsSession {
       latest.current += 1;
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [enabled, refresh]);
+  }, [enabled, run, refresh]);
 
   useEffect(() => {
     for (const edit of pendingEdits(state)) {

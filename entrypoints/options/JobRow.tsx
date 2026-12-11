@@ -60,14 +60,14 @@ export function JobRow(props: {
     ? undefined
     : 'Two rows in your sheet look the same, so this one is read only.';
   return (
-    <li className="grid gap-x-4 gap-y-2 border-b border-border py-3 [contain-intrinsic-size:auto_104px] [content-visibility:auto] md:grid-cols-[minmax(0,1.15fr)_9.5rem_minmax(0,1fr)]">
+    <li className="grid gap-x-4 gap-y-2 border-b border-border py-3 [contain-intrinsic-size:auto_104px] [content-visibility:auto] md:grid-cols-[minmax(0,1.5fr)_9.5rem_minmax(0,1fr)]">
       <div className="min-w-0">
         <div className="flex min-w-0 items-baseline gap-2">
           <span className="min-w-0 truncate font-semibold">
             {row.identity.company || 'No company'}
           </span>
         </div>
-        <div className="min-w-0 truncate">
+        <div className="min-w-0">
           {row.link === null ? (
             <span>{row.identity.title || 'No title'}</span>
           ) : (
