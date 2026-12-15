@@ -1,13 +1,11 @@
 import { createBanIcon } from '@/lib/block/ban-icon';
-import { findTopCardCompany, paneButtonView } from '@/lib/block/pane-company';
+import { findTopCardCompany, jobDetailsPane, paneButtonView } from '@/lib/block/pane-company';
 import { emptyBlocklist, isBlocked, type Blocklist } from '@/lib/block/domain';
 import { requestBlock, watchBlocklist } from '@/lib/block/store';
 import { closeBlockConfirmation, openBlockConfirmation } from '@/lib/block/confirm-panel';
 
-const PANE = '[data-sdui-screen$="SemanticJobDetails"]';
 const CONTROL_ATTR = 'data-linkedout-pane-block';
 const STYLE_ID = 'linkedout-pane-block-style';
-const SEARCH_PREFIXES = ['/jobs/search', '/jobs/search-results'] as const;
 const CSS =
   `[${CONTROL_ATTR}]{display:inline-flex;align-items:center;gap:4px;height:24px;margin-left:8px;margin-right:auto;padding:0 8px;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:6px;background:transparent;color:inherit;font:500 12px/1 system-ui,sans-serif;white-space:nowrap;cursor:pointer}` +
   `[${CONTROL_ATTR}]:hover:not(:disabled){background:color-mix(in srgb,currentColor 10%,transparent)}` +
@@ -41,9 +39,8 @@ export function startPaneBlockControl(
 }
 
 export function syncPaneControl(doc: Document, blocklist: Blocklist): void {
-  const pathname = doc.location?.pathname ?? '';
-  const onList = SEARCH_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-  const anchors = onList ? [...(doc.querySelector(PANE)?.querySelectorAll('a[href]') ?? [])] : [];
+  const pane = jobDetailsPane(doc, doc.location?.pathname ?? '');
+  const anchors = [...(pane?.querySelectorAll('a[href]') ?? [])];
   const found = findTopCardCompany(
     anchors.map((a) => ({ href: a.getAttribute('href') ?? '', text: a.textContent ?? '' })),
   );

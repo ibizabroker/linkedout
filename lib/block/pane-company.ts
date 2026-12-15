@@ -2,6 +2,13 @@ export type PaneAnchor = { readonly href: string; readonly text: string };
 
 const COMPANY_PATH = '/company/';
 const JOB_PATH = '/jobs/view/';
+const PANE = '[data-sdui-screen$="JobDetails"]';
+const PANE_PATHS = ['/jobs/search', '/jobs/search-results', '/jobs/view'] as const;
+
+export function jobDetailsPane(doc: Document, pathname: string): Element | null {
+  const onPanePage = PANE_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return onPanePage ? doc.querySelector(PANE) : null;
+}
 
 export function findTopCardCompany(
   anchors: readonly PaneAnchor[],
