@@ -1,11 +1,7 @@
 import { parseLimitDocument, serializeLimit } from '@/lib/hide/applicants';
 import { parseReplaceDocument, serializeHideSet } from '@/lib/hide/domain';
 import { parsePostedDocument, serializePosted } from '@/lib/hide/posted-date';
-import {
-  parsePostedPreviewMessage,
-  parsePreviewMessage,
-  serializePageReport,
-} from '@/lib/hide/page-report';
+import { parsePreviewMessage, serializePageReport } from '@/lib/hide/page-report';
 import type { Status } from '@/lib/tracker/columns';
 import { serializeStats } from '@/lib/stats/cache';
 import {
@@ -34,7 +30,6 @@ import {
   withHideSet,
   withLimit,
   withPosted,
-  withPostedPreview,
   withNewSheet,
   withPreview,
   withRenewedSignIn,
@@ -286,18 +281,11 @@ export function createDemoStore(options: StoreOptions = {}): DemoStore {
           if (limit !== undefined && reports.has(report)) {
             commit(withPreview(state, limit));
           }
-          const posted = parsePostedPreviewMessage(message);
-          if (posted !== undefined && reports.has(report)) {
-            commit(withPostedPreview(state, posted));
-          }
         },
         close() {
           if (reports.delete(report)) {
             if (state.preview !== undefined) {
               commit(withPreview(state, undefined));
-            }
-            if (state.postedPreview !== undefined) {
-              commit(withPostedPreview(state, undefined));
             }
           }
         },

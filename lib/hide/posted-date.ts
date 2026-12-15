@@ -1,13 +1,15 @@
-export const DAY_MS = 24 * 60 * 60 * 1000;
-export const POSTED_STOPS_DAYS = [1, 3, 7, 14, 30] as const;
-export const POSTED_MIN_DAYS = 1;
-export const POSTED_MAX_DAYS = 365;
-export const POSTED_DEFAULT_DAYS = 7;
+export const HOUR_MS = 60 * 60 * 1000;
+export const DAY_MS = 24 * HOUR_MS;
+export const POSTED_DAY_PRESETS_HOURS = [24, 72, 120, 168, 336, 720] as const;
+export const POSTED_HOUR_PRESETS_HOURS = [1, 3, 6, 12, 24] as const;
+export const POSTED_MIN_HOURS = 1;
+export const POSTED_MAX_HOURS = 365 * 24;
+export const POSTED_DEFAULT_HOURS = 168;
 export const EARLIEST_PLAUSIBLE_MS = 1e11;
 
 export type PostedLimit = {
   readonly enabled: boolean;
-  readonly days: number;
+  readonly hours: number;
 };
 
 export type StoredPostedRead =
@@ -15,15 +17,15 @@ export type StoredPostedRead =
   | { readonly status: 'unreadable' };
 
 export function offPosted(): PostedLimit {
-  return { enabled: false, days: POSTED_DEFAULT_DAYS };
+  return { enabled: false, hours: POSTED_DEFAULT_HOURS };
 }
 
-export function isValidDays(value: unknown): value is number {
+export function isValidHours(value: unknown): value is number {
   return (
     typeof value === 'number' &&
     Number.isInteger(value) &&
-    value >= POSTED_MIN_DAYS &&
-    value <= POSTED_MAX_DAYS
+    value >= POSTED_MIN_HOURS &&
+    value <= POSTED_MAX_HOURS
   );
 }
 
@@ -32,10 +34,10 @@ export function parsePostedDocument(raw: unknown): PostedLimit | undefined {
     return undefined;
   }
   const doc = raw as Record<string, unknown>;
-  if (doc.version !== 1 || typeof doc.enabled !== 'boolean' || !isValidDays(doc.days)) {
+  if (doc.version !== 1 || typeof doc.enabled !== 'boolean' || !isValidHours(doc.hours)) {
     return undefined;
   }
-  return { enabled: doc.enabled, days: doc.days };
+  return { enabled: doc.enabled, hours: doc.hours };
 }
 
 export function parseStoredPosted(raw: unknown): StoredPostedRead {
@@ -49,9 +51,9 @@ export function parseStoredPosted(raw: unknown): StoredPostedRead {
 export function serializePosted(limit: PostedLimit): {
   readonly version: 1;
   readonly enabled: boolean;
-  readonly days: number;
+  readonly hours: number;
 } {
-  return { version: 1, enabled: limit.enabled, days: limit.days };
+  return { version: 1, enabled: limit.enabled, hours: limit.hours };
 }
 
 export function effectivePosted(read: StoredPostedRead | undefined): PostedLimit {
@@ -72,43 +74,49 @@ export function postedTooLongAgo(
   if (!limit.enabled || postedAt === undefined) {
     return false;
   }
-  return now - postedAt > limit.days * DAY_MS;
+  return now - postedAt > limit.hours * HOUR_MS;
 }
 
-export function nearestPostedStop(days: number): number {
-  let best: number = POSTED_STOPS_DAYS[0];
-  for (const stop of POSTED_STOPS_DAYS) {
-    if (Math.abs(stop - days) < Math.abs(best - days)) {
-      best = stop;
+export function nearestPreset(hours: number, presets: readonly number[]): number {
+  let best = presets[0] ?? hours;
+  for (const preset of presets) {
+    if (Math.abs(preset - hours) < Math.abs(best - hours)) {
+      best = preset;
     }
   }
   return best;
 }
 
-export function postedStopIndex(days: number): number {
-  return POSTED_STOPS_DAYS.indexOf(nearestPostedStop(days) as (typeof POSTED_STOPS_DAYS)[number]);
+export function postedDayPreset(hours: number): number {
+  return nearestPreset(hours, POSTED_DAY_PRESETS_HOURS);
 }
 
-export function postedLabel(days: number): string {
-  if (days === 1) {
-    return '24 hours';
+export function postedHourPreset(hours: number): number | undefined {
+  return postedDayPreset(hours) === 24
+    ? nearestPreset(hours, POSTED_HOUR_PRESETS_HOURS)
+    : undefined;
+}
+
+const NAMED_PERIODS: Readonly<Record<number, string>> = {
+  1: '1 hour',
+  24: '1 day',
+  168: '1 week',
+  336: '2 weeks',
+  720: '1 month',
+};
+
+export function postedLabel(hours: number): string {
+  const named = NAMED_PERIODS[hours];
+  if (named !== undefined) {
+    return named;
   }
-  if (days === 14) {
-    return '2 weeks';
-  }
-  if (days === 30) {
-    return '1 month';
-  }
-  if (days === 7) {
-    return '1 week';
-  }
-  return `${days} days`;
+  return hours < 24 || hours % 24 !== 0 ? `${hours} hours` : `${hours / 24} days`;
 }
 
 const UNIT_MS = {
   second: 1000,
   minute: 60 * 1000,
-  hour: 60 * 60 * 1000,
+  hour: HOUR_MS,
   day: DAY_MS,
   week: 7 * DAY_MS,
   month: 30 * DAY_MS,

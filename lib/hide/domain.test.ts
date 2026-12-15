@@ -436,7 +436,7 @@ describe('posted date rule', () => {
     set: emptyHideSet(),
     blocklist: emptyBlocklist(),
     applicantLimit: offLimit(),
-    postedLimit: { enabled, days },
+    postedLimit: { enabled, hours: days * 24 },
   });
   const posted = (ageMs: number | undefined) => ({
     badges: none,
