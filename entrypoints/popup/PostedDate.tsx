@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { Slider } from '@/components/ui/slider';
+import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
 import { Switch } from '@/components/ui/switch';
-import { Group } from './Group';
 import {
-  POSTED_STOPS_DAYS,
+  POSTED_DAY_PRESETS_HOURS,
+  POSTED_HOUR_PRESETS_HOURS,
   offPosted,
+  postedDayPreset,
+  postedHourPreset,
   postedLabel,
-  postedStopIndex,
   type PostedLimit,
 } from '@/lib/hide/posted-date';
 import { requestPostedLimit, watchPostedLimit } from '@/lib/hide/posted-store';
@@ -16,18 +16,13 @@ export const POSTED_SAVE_FAILED_TEXT =
 
 export type PostedSession = {
   readonly limit: PostedLimit | undefined;
-  readonly draftDays: number | undefined;
   readonly failed: boolean;
   readonly setEnabled: (enabled: boolean) => void;
-  readonly previewDays: (days: number) => void;
-  readonly commitDays: (days: number) => void;
+  readonly choose: (hours: number) => void;
 };
 
-export function usePostedSession(
-  preview: (limit: PostedLimit) => void,
-): PostedSession {
+export function usePostedSession(): PostedSession {
   const [limit, setLimit] = useState<PostedLimit | undefined>(undefined);
-  const [draftDays, setDraftDays] = useState<number | undefined>(undefined);
   const [failed, setFailed] = useState(false);
   const limitRef = useRef<PostedLimit | undefined>(undefined);
   const savedRef = useRef<PostedLimit | undefined>(undefined);
@@ -50,7 +45,6 @@ export function usePostedSession(
     setFailed(false);
     limitRef.current = next;
     setLimit(next);
-    setDraftDays(undefined);
     const mine = ticket.current + 1;
     ticket.current = mine;
     inflight.current += 1;
@@ -73,7 +67,6 @@ export function usePostedSession(
         if (last !== undefined) {
           limitRef.current = last;
           setLimit(last);
-          preview(last);
         }
       },
     );
@@ -81,84 +74,99 @@ export function usePostedSession(
 
   return {
     limit,
-    draftDays,
     failed,
     setEnabled(enabled) {
       const current = limitRef.current;
       if (current !== undefined) {
-        save({ enabled, days: current.days });
+        save({ enabled, hours: current.hours });
       }
     },
-    previewDays(days) {
+    choose(hours) {
       const current = limitRef.current;
-      if (current !== undefined) {
-        setDraftDays(days);
-        preview({ enabled: current.enabled, days });
-      }
-    },
-    commitDays(days) {
-      const current = limitRef.current;
-      if (current !== undefined) {
-        save({ enabled: current.enabled, days });
+      if (current !== undefined && current.hours !== hours) {
+        save({ enabled: current.enabled, hours });
       }
     },
   };
 }
 
-export function PostedDateSection(props: {
+export function PostedRows(props: {
   readonly session: PostedSession;
 }): ReactElement | null {
-  const { limit, draftDays, setEnabled, previewDays, commitDays } =
-    props.session;
+  const { limit, setEnabled, choose } = props.session;
   if (limit === undefined) {
     return null;
   }
 
-  const days = draftDays ?? limit.days;
-  const stopDays = (index: number | undefined): number | undefined =>
-    index === undefined ? undefined : POSTED_STOPS_DAYS[index];
+  const hourPreset = postedHourPreset(limit.hours);
 
   return (
-    <Group label="Posted date (first listing)">
+    <>
       <Switch
-        label="Posted limit"
-        value={limit.enabled ? `Hide older than ${postedLabel(days)}` : 'Off'}
+        label="Older than"
+        value={limit.enabled ? postedLabel(limit.hours) : 'Shown'}
         checked={limit.enabled}
         onCheckedChange={setEnabled}
       />
-      <div
-        className={`flex items-center gap-3 px-3 pt-1 ${limit.enabled ? '' : 'opacity-50'}`}
-      >
-        <span className="w-[104px] shrink-0 text-muted-foreground">
-          Posted within
-        </span>
-        <Slider
-          min={0}
-          max={POSTED_STOPS_DAYS.length - 1}
-          step={1}
-          value={[postedStopIndex(days)]}
-          disabled={!limit.enabled}
-          onValueChange={([index]) => {
-            const stop = stopDays(index);
-            if (stop !== undefined) {
-              previewDays(stop);
-            }
-          }}
-          onValueCommit={([index]) => {
-            const stop = stopDays(index);
-            if (stop !== undefined) {
-              commitDays(stop);
-            }
-          }}
-          thumbProps={{
-            'aria-label': 'Posted within',
-            'aria-valuetext': postedLabel(days),
-          }}
-        />
-        <span className="w-14 shrink-0 text-right tabular-nums">
-          {postedLabel(days)}
-        </span>
-      </div>
-    </Group>
+      {limit.enabled ? (
+        <div className="flex flex-col gap-1 px-3 pt-0.5 pb-1">
+          <Presets
+            label="Posted within"
+            presets={POSTED_DAY_PRESETS_HOURS}
+            selected={postedDayPreset(limit.hours)}
+            text={postedLabel}
+            spoken={postedLabel}
+            onChoose={choose}
+          />
+          {hourPreset === undefined ? null : (
+            <Presets
+              label="Hours"
+              presets={POSTED_HOUR_PRESETS_HOURS}
+              selected={hourPreset}
+              text={(hours) => `${hours}h`}
+              spoken={(hours) => (hours === 1 ? '1 hour' : `${hours} hours`)}
+              onChoose={choose}
+            />
+          )}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function Presets(props: {
+  readonly label: string;
+  readonly presets: readonly number[];
+  readonly selected: number;
+  readonly text: (hours: number) => string;
+  readonly spoken: (hours: number) => string;
+  readonly onChoose: (hours: number) => void;
+}): ReactElement {
+  const name = useId();
+  return (
+    <div
+      role="radiogroup"
+      aria-label={props.label}
+      className="flex rounded-md bg-well p-0.5"
+    >
+      {props.presets.map((hours) => (
+        <label
+          key={hours}
+          className="relative flex h-6 flex-1 cursor-pointer items-center justify-center rounded-sm text-xs whitespace-nowrap text-muted-foreground tabular-nums hover:text-foreground has-checked:bg-tint has-checked:font-medium has-checked:text-accent-text has-focus-visible:ring-2 has-focus-visible:ring-ring"
+        >
+          <input
+            type="radio"
+            name={name}
+            className="absolute inset-0 m-0 cursor-pointer appearance-none opacity-0"
+            aria-label={props.spoken(hours)}
+            checked={hours === props.selected}
+            onChange={() => {
+              props.onChoose(hours);
+            }}
+          />
+          <span aria-hidden="true">{props.text(hours)}</span>
+        </label>
+      ))}
+    </div>
   );
 }

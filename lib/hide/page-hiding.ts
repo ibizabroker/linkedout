@@ -22,14 +22,9 @@ import { watchApplicantLimit } from '@/lib/hide/applicant-store';
 import { JOB_CARD, cardBadges } from '@/lib/hide/card-badges';
 import { jobIdOf } from '@/lib/hide/job-page';
 import { startRepostWatch } from '@/lib/hide/repost-watch';
-import {
-  PAGE_REPORT_PORT,
-  parsePostedPreviewMessage,
-  parsePreviewMessage,
-  serializePageReport,
-} from '@/lib/hide/page-report';
+import { PAGE_REPORT_PORT, parsePreviewMessage, serializePageReport } from '@/lib/hide/page-report';
 import { watchPostedLimit } from '@/lib/hide/posted-store';
-import type { PostedLimit, StoredPostedRead } from '@/lib/hide/posted-date';
+import type { StoredPostedRead } from '@/lib/hide/posted-date';
 import type { RepostWatch } from '@/lib/hide/repost-watch';
 import { watchHideSet } from '@/lib/hide/store';
 import { watchBlocklist } from '@/lib/block/store';
@@ -51,7 +46,6 @@ export function startJobListHiding(
   let limitRead: StoredLimitRead | undefined;
   let postedRead: StoredPostedRead | undefined;
   let preview: ApplicantLimit | undefined;
-  let postedPreview: PostedLimit | undefined;
   let latest: HideRules | undefined;
   let lastReport: PageReport | undefined;
 
@@ -66,19 +60,12 @@ export function startJobListHiding(
       if (limit !== undefined) {
         preview = limit;
         applyRules();
-        return;
-      }
-      const posted = parsePostedPreviewMessage(message);
-      if (posted !== undefined) {
-        postedPreview = posted;
-        applyRules();
       }
     });
     port.onDisconnect.addListener(() => {
       ports.delete(port);
-      if (preview !== undefined || postedPreview !== undefined) {
+      if (preview !== undefined) {
         preview = undefined;
-        postedPreview = undefined;
         applyRules();
       }
     });
@@ -125,7 +112,6 @@ export function startJobListHiding(
 
   const stopPostedWatch = watchPostedLimit((read) => {
     postedRead = read;
-    postedPreview = undefined;
     applyRules();
   });
 
@@ -165,9 +151,6 @@ export function startJobListHiding(
     latest = hideRules(hideRead, blockRead, limitRead, postedRead);
     if (preview !== undefined && latest.applicantLimit !== preview) {
       latest = { ...latest, applicantLimit: preview };
-    }
-    if (postedPreview !== undefined) {
-      latest = { ...latest, postedLimit: postedPreview };
     }
     publish(reconcile(doc, latest, reposts));
   }

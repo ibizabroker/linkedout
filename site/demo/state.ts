@@ -60,7 +60,6 @@ export type DemoState = {
   readonly limit: ApplicantLimit;
   readonly preview: ApplicantLimit | undefined;
   readonly posted: PostedLimit;
-  readonly postedPreview: PostedLimit | undefined;
   readonly blocklist: Blocklist;
   readonly connection: Connection | null;
   readonly sync: SyncState;
@@ -103,7 +102,6 @@ export function initialState(): DemoState {
     limit: offLimit(),
     preview: undefined,
     posted: offPosted(),
-    postedPreview: undefined,
     blocklist: emptyBlocklist(),
     connection: null,
     sync: emptySync(),
@@ -119,7 +117,7 @@ export function jobViews(state: DemoState): readonly JobView[] {
     { status: 'ready', set: state.hideSet },
     { status: 'ready', list: state.blocklist },
     { status: 'ready', limit: state.preview ?? state.limit },
-    { status: 'ready', limit: state.postedPreview ?? state.posted },
+    { status: 'ready', limit: state.posted },
   );
   return DEMO_JOBS.map((base) => {
     const applied = state.applied.includes(base.id);
@@ -208,7 +206,7 @@ function tooOldJobs(state: DemoState): readonly DemoJob[] {
     { status: 'ready', set: emptyHideSet() },
     { status: 'ready', list: emptyBlocklist() },
     { status: 'ready', limit: offLimit() },
-    { status: 'ready', limit: state.postedPreview ?? state.posted },
+    { status: 'ready', limit: state.posted },
   );
   return DEMO_JOBS.filter((job) =>
     shouldMarkHidden(
@@ -265,14 +263,7 @@ export function withLimit(state: DemoState, limit: ApplicantLimit): DemoState {
 }
 
 export function withPosted(state: DemoState, posted: PostedLimit): DemoState {
-  return { ...state, posted, postedPreview: undefined, switched: true };
-}
-
-export function withPostedPreview(
-  state: DemoState,
-  postedPreview: PostedLimit | undefined,
-): DemoState {
-  return { ...state, postedPreview };
+  return { ...state, posted, switched: true };
 }
 
 export function withPreview(state: DemoState, preview: ApplicantLimit | undefined): DemoState {

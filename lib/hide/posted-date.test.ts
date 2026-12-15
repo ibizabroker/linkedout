@@ -1,22 +1,29 @@
 import { describe, expect, test } from 'bun:test';
 import {
   DAY_MS,
-  nearestPostedStop,
+  HOUR_MS,
   offPosted,
   parsePostedDocument,
   parseStoredPosted,
   plausibleListingTime,
   postedLabel,
-  postedStopIndex,
+  postedDayPreset,
+  postedHourPreset,
   postedTooLongAgo,
   relativeAgeMs,
   serializePosted,
 } from './posted-date.ts';
 
 const NOW = 1_800_000_000_000;
-const week = { enabled: true, days: 7 };
+const week = { enabled: true, hours: 168 };
 
 describe('postedTooLongAgo', () => {
+  test('an hour period hides a job posted just over that many hours ago', () => {
+    const six = { enabled: true, hours: 6 };
+    expect(postedTooLongAgo(NOW - 6 * HOUR_MS - 1, six, NOW)).toBe(true);
+    expect(postedTooLongAgo(NOW - 6 * HOUR_MS, six, NOW)).toBe(false);
+  });
+
   test('hides only jobs strictly older than the period', () => {
     expect(postedTooLongAgo(NOW - 7 * DAY_MS - 1, week, NOW)).toBe(true);
     expect(postedTooLongAgo(NOW - 7 * DAY_MS, week, NOW)).toBe(false);
@@ -28,7 +35,7 @@ describe('postedTooLongAgo', () => {
   });
 
   test('a disabled limit hides nothing', () => {
-    expect(postedTooLongAgo(NOW - 400 * DAY_MS, { enabled: false, days: 7 }, NOW)).toBe(false);
+    expect(postedTooLongAgo(NOW - 400 * DAY_MS, { enabled: false, hours: 168 }, NOW)).toBe(false);
   });
 
   test('a time ahead of the clock counts as new, not as an error', () => {
@@ -39,11 +46,11 @@ describe('postedTooLongAgo', () => {
 describe('stored posted limit', () => {
   test('nothing stored is off at one week', () => {
     expect(parseStoredPosted(undefined)).toEqual({ status: 'ready', limit: offPosted() });
-    expect(offPosted()).toEqual({ enabled: false, days: 7 });
+    expect(offPosted()).toEqual({ enabled: false, hours: 168 });
   });
 
   test('a valid document round-trips', () => {
-    const limit = { enabled: true, days: 14 };
+    const limit = { enabled: true, hours: 336 };
     expect(parsePostedDocument(serializePosted(limit))).toEqual(limit);
     expect(parseStoredPosted(serializePosted(limit))).toEqual({ status: 'ready', limit });
   });
@@ -53,11 +60,12 @@ describe('stored posted limit', () => {
       null,
       'text',
       [],
-      { version: 2, enabled: true, days: 7 },
-      { version: 1, enabled: 'yes', days: 7 },
-      { version: 1, enabled: true, days: 0 },
-      { version: 1, enabled: true, days: 3.5 },
-      { version: 1, enabled: true, days: 366 },
+      { version: 2, enabled: true, hours: 168 },
+      { version: 1, enabled: 'yes', hours: 168 },
+      { version: 1, enabled: true, hours: 0 },
+      { version: 1, enabled: true, hours: 1.5 },
+      { version: 1, enabled: true, hours: 365 * 24 + 1 },
+      { version: 1, enabled: true, days: 7 },
       { version: 1, enabled: true },
     ]) {
       expect(parseStoredPosted(raw)).toEqual({ status: 'unreadable' });
@@ -65,20 +73,30 @@ describe('stored posted limit', () => {
   });
 });
 
-describe('stops', () => {
-  test('a stored value between stops snaps to the nearest stop', () => {
-    expect(nearestPostedStop(5)).toBe(3);
-    expect(nearestPostedStop(10)).toBe(7);
-    expect(nearestPostedStop(365)).toBe(30);
-    expect(postedStopIndex(14)).toBe(3);
+describe('presets', () => {
+  test('a period of a day or less selects 1 day and the nearest hour preset', () => {
+    expect(postedDayPreset(6)).toBe(24);
+    expect(postedHourPreset(6)).toBe(6);
+    expect(postedHourPreset(24)).toBe(24);
+    expect(postedHourPreset(5)).toBe(6);
+  });
+
+  test('a longer period selects the nearest day preset and no hour preset', () => {
+    expect(postedDayPreset(120)).toBe(120);
+    expect(postedDayPreset(200)).toBe(168);
+    expect(postedDayPreset(365 * 24)).toBe(720);
+    expect(postedHourPreset(72)).toBeUndefined();
   });
 
   test('labels say what the period means', () => {
-    expect(postedLabel(1)).toBe('24 hours');
-    expect(postedLabel(3)).toBe('3 days');
-    expect(postedLabel(7)).toBe('1 week');
-    expect(postedLabel(14)).toBe('2 weeks');
-    expect(postedLabel(30)).toBe('1 month');
+    expect(postedLabel(1)).toBe('1 hour');
+    expect(postedLabel(6)).toBe('6 hours');
+    expect(postedLabel(24)).toBe('1 day');
+    expect(postedLabel(72)).toBe('3 days');
+    expect(postedLabel(120)).toBe('5 days');
+    expect(postedLabel(168)).toBe('1 week');
+    expect(postedLabel(336)).toBe('2 weeks');
+    expect(postedLabel(720)).toBe('1 month');
   });
 });
 

@@ -30,7 +30,7 @@ function limit(store: DemoStore, enabled: boolean, max: number): Promise<unknown
 }
 
 function posted(store: DemoStore, enabled: boolean, days: number): Promise<unknown> {
-  return send(store, { type: POSTED, document: { version: 1, enabled, days } });
+  return send(store, { type: POSTED, document: { version: 1, enabled, hours: days * 24 } });
 }
 
 function hiddenIds(store: DemoStore): string[] {
@@ -106,25 +106,16 @@ describe('hiding', () => {
     expect(hiddenIds(store)).toEqual(['4102', '4105', '4106', '4109', '4112']);
     await posted(store, true, 1);
     expect(hiddenIds(store).length).toBe(9);
-    expect(store.storage()['posted-limit']).toEqual({ version: 1, enabled: true, days: 1 });
+    expect(store.storage()['posted-limit']).toEqual({ version: 1, enabled: true, hours: 24 });
     expect(tally(store.getState()).tooOld.cleared).toBe(true);
     await posted(store, false, 1);
-    expect(hiddenIds(store)).toEqual([]);
-  });
-
-  test('a posted date preview applies until the stored value changes or the port closes', async () => {
-    const store = newStore();
-    const handle = store.openPageReport(() => undefined);
-    handle.receive({ type: 'preview-posted', document: { version: 1, enabled: true, days: 1 } });
-    expect(hiddenIds(store).length).toBe(9);
-    handle.close();
     expect(hiddenIds(store)).toEqual([]);
   });
 
   test('a rejected posted date document is refused', async () => {
     const store = newStore();
     let refused = false;
-    await send(store, { type: POSTED, document: { version: 1, enabled: true, days: 0 } }).catch(
+    await send(store, { type: POSTED, document: { version: 1, enabled: true, hours: 0 } }).catch(
       () => {
         refused = true;
       },

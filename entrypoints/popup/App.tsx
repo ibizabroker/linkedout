@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type ReactElement,
+  type ReactNode,
 } from 'react';
 import { browser, type Browser } from 'wxt/browser';
 import logoUrl from '@/assets/icon.svg';
@@ -26,13 +27,11 @@ import {
 import {
   PAGE_REPORT_PORT,
   parsePageReportMessage,
-  serializePostedPreview,
   serializePreview,
 } from '@/lib/hide/page-report';
-import type { PostedLimit } from '@/lib/hide/posted-date';
 import {
   POSTED_SAVE_FAILED_TEXT,
-  PostedDateSection,
+  PostedRows,
   usePostedSession,
 } from './PostedDate';
 import type { ApplicantLimit } from '@/lib/hide/applicants';
@@ -56,9 +55,9 @@ export default function App() {
 }
 
 export function PopupApp(): ReactElement {
-  const { report, sendPreview, sendPostedPreview } = usePageReport();
+  const { report, sendPreview } = usePageReport();
   const limit = useApplicantLimitSession(sendPreview);
-  const posted = usePostedSession(sendPostedPreview);
+  const posted = usePostedSession();
   const { model, setKind, saveFailed } = useHideSetSession(report, {
     count: limit.limit?.enabled === true,
     posted: posted.limit?.enabled === true,
@@ -112,9 +111,10 @@ export function PopupApp(): ReactElement {
       <TrackerProblem session={tracker} />
       {model.phase === 'loading' ? null : (
         <>
-          <HideRows rows={model.menu} onSetKind={setKind} />
+          <HideRows rows={model.menu} onSetKind={setKind}>
+            <PostedRows session={posted} />
+          </HideRows>
           <ApplicantLimitSection session={limit} />
-          <PostedDateSection session={posted} />
           <JobTrackerSection session={tracker} />
         </>
       )}
@@ -201,6 +201,7 @@ function unexpectedStatus(value: never): never {
 function HideRows(props: {
   readonly rows: readonly MenuRow[];
   readonly onSetKind: (kind: HideKind, on: boolean) => void;
+  readonly children: ReactNode;
 }): ReactElement {
   return (
     <Group label="Hide from results">
@@ -215,6 +216,7 @@ function HideRows(props: {
           }}
         />
       ))}
+      {props.children}
     </Group>
   );
 }
@@ -222,7 +224,6 @@ function HideRows(props: {
 function usePageReport(): {
   readonly report: PageReport | undefined;
   readonly sendPreview: (limit: ApplicantLimit) => void;
-  readonly sendPostedPreview: (limit: PostedLimit) => void;
 } {
   const [report, setReport] = useState<PageReport | undefined>(undefined);
   const [pagePort, setPagePort] = useState<Browser.runtime.Port | undefined>(
@@ -308,18 +309,7 @@ function usePageReport(): {
     [pagePort],
   );
 
-  const sendPostedPreview = useCallback(
-    (limit: PostedLimit): void => {
-      try {
-        pagePort?.postMessage(serializePostedPreview(limit));
-      } catch {
-        setPagePort(undefined);
-      }
-    },
-    [pagePort],
-  );
-
-  return { report, sendPreview, sendPostedPreview };
+  return { report, sendPreview };
 }
 
 function useHideSetSession(
