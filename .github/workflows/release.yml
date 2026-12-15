@@ -49,9 +49,43 @@ jobs:
       - name: Test
         run: bun run test
 
+      - name: Check the store settings are set
+        env:
+          WXT_GOOGLE_CLIENT_ID: ${{ secrets.WXT_GOOGLE_CLIENT_ID }}
+          WXT_EXTENSION_KEY: ${{ secrets.WXT_EXTENSION_KEY }}
+          WXT_FIREFOX_GOOGLE_CLIENT_ID: ${{ secrets.WXT_FIREFOX_GOOGLE_CLIENT_ID }}
+          WXT_EDGE_GOOGLE_CLIENT_ID: ${{ secrets.WXT_EDGE_GOOGLE_CLIENT_ID }}
+        run: |
+          missing=0
+          for name in WXT_GOOGLE_CLIENT_ID WXT_EXTENSION_KEY WXT_FIREFOX_GOOGLE_CLIENT_ID WXT_EDGE_GOOGLE_CLIENT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret $name is not set"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Zip for Chrome, Firefox and Edge
+        env:
+          WXT_GOOGLE_CLIENT_ID: ${{ secrets.WXT_GOOGLE_CLIENT_ID }}
+          WXT_EXTENSION_KEY: ${{ secrets.WXT_EXTENSION_KEY }}
+          WXT_FIREFOX_GOOGLE_CLIENT_ID: ${{ secrets.WXT_FIREFOX_GOOGLE_CLIENT_ID }}
+          WXT_EDGE_GOOGLE_CLIENT_ID: ${{ secrets.WXT_EDGE_GOOGLE_CLIENT_ID }}
+        run: |
+          bun run zip
+          bun run zip:firefox
+          bun run zip:edge
+
+      - name: Check every zip includes the tracker
+        run: |
+          jq -e '.key and .oauth2.client_id and (.permissions | index("identity"))' .output/chrome-mv3/manifest.json
+          jq -e '.browser_specific_settings.gecko.id and (.permissions | index("identity")) and ((has("key") or has("oauth2")) | not)' .output/firefox-mv2/manifest.json
+          jq -e '(.permissions | index("identity")) and ((has("key") or has("oauth2")) | not)' .output/edge-mv3/manifest.json
+
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="$(jq -r .version package.json)"
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --title "LinkedOut $version"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --title "LinkedOut $version" \
+            .output/linkedout-*.zip
