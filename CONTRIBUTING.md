@@ -42,7 +42,7 @@ You need a LinkedIn account to see LinkedOut work on a real Jobs page.
 | `bun run format:check` | Checks formatting without changing files                      |
 | `bun run compile`      | Type-checks with `tsc`                                        |
 
-Run `bun run lint`, `bun run format:check`, `bun run compile` and `bun test` before you open a pull request. CI runs the same checks.
+Run `bun run lint`, `bun run format:check`, `bun run compile` and `bun test` before you open a pull request. CI runs the same checks, then builds for Chrome, Firefox and Edge with and without the Job tracker and checks each manifest. It also checks that each build holds only its own browser's Google client ID.
 
 ## Project layout
 
@@ -142,6 +142,10 @@ fix(tracker): keep a queued row when Google answers 503
    - **Evidence:** how you know it works. For a visible change, add screenshots in light and dark mode. For anything else, add test output.
    - **Merge danger:** whether the change is easy to roll back, and what it could break.
 4. CI must pass. Pull requests are squash-merged, so the title becomes the commit message on `master` and must follow the commit format.
+
+## Releases
+
+Pushing a tag such as `v1.0.2` that matches the version in `package.json` runs the checks, zips the extension for Chrome, Firefox and Edge with the Job tracker, and attaches the zips and the Firefox sources zip to a new GitHub Release. The zips need four repository secrets: `WXT_GOOGLE_CLIENT_ID`, `WXT_EXTENSION_KEY`, `WXT_FIREFOX_GOOGLE_CLIENT_ID` and `WXT_EDGE_GOOGLE_CLIENT_ID`. The release stops before creating anything if one is missing.
 
 ## Security
 

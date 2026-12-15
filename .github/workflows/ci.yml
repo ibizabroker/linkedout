@@ -50,12 +50,59 @@ jobs:
 
       - name: Build with the tracker
         env:
-          WXT_GOOGLE_CLIENT_ID: ci-placeholder.apps.googleusercontent.com
-          WXT_EXTENSION_KEY: ci-placeholder
+          WXT_GOOGLE_CLIENT_ID: ci-chrome.apps.googleusercontent.com
+          WXT_EXTENSION_KEY: ci-chrome-key
+          WXT_FIREFOX_GOOGLE_CLIENT_ID: ci-firefox.apps.googleusercontent.com
+          WXT_EDGE_GOOGLE_CLIENT_ID: ci-edge.apps.googleusercontent.com
         run: bun run build
 
       - name: Check the build includes the tracker
         run: jq -e '.key and .oauth2.client_id and (.oauth2.scopes == ["https://www.googleapis.com/auth/drive.file"]) and (.permissions | index("identity")) and (.permissions | index("alarms"))' .output/chrome-mv3/manifest.json
+
+      - name: Check the build holds only the Chrome sign-in
+        run: |
+          grep -rq ci-chrome.apps .output/chrome-mv3
+          ! grep -rqE 'ci-firefox|ci-edge' .output/chrome-mv3
+
+      - name: Build for Firefox
+        run: bun run build:firefox
+
+      - name: Check the Firefox build leaves out the tracker
+        run: jq -e '.manifest_version == 2 and .browser_specific_settings.gecko.id and ((has("key") or has("oauth2") or (.permissions | index("identity"))) | not)' .output/firefox-mv2/manifest.json
+
+      - name: Build for Firefox with the tracker
+        env:
+          WXT_GOOGLE_CLIENT_ID: ci-chrome.apps.googleusercontent.com
+          WXT_EXTENSION_KEY: ci-chrome-key
+          WXT_FIREFOX_GOOGLE_CLIENT_ID: ci-firefox.apps.googleusercontent.com
+          WXT_EDGE_GOOGLE_CLIENT_ID: ci-edge.apps.googleusercontent.com
+        run: bun run build:firefox
+
+      - name: Check the Firefox build includes the tracker and only its own sign-in
+        run: |
+          jq -e '.browser_specific_settings.gecko.data_collection_permissions.optional == ["browsingActivity"] and (.permissions | index("identity")) and (.permissions | index("alarms")) and ((has("key") or has("oauth2")) | not)' .output/firefox-mv2/manifest.json
+          grep -rq ci-firefox.apps .output/firefox-mv2
+          ! grep -rqE 'ci-chrome|ci-edge' .output/firefox-mv2
+
+      - name: Build for Edge
+        run: bun run build:edge
+
+      - name: Check the Edge build leaves out the tracker
+        run: jq -e '.manifest_version == 3 and ((has("key") or has("oauth2") or has("browser_specific_settings") or (.permissions | index("identity"))) | not)' .output/edge-mv3/manifest.json
+
+      - name: Build for Edge with the tracker
+        env:
+          WXT_GOOGLE_CLIENT_ID: ci-chrome.apps.googleusercontent.com
+          WXT_EXTENSION_KEY: ci-chrome-key
+          WXT_FIREFOX_GOOGLE_CLIENT_ID: ci-firefox.apps.googleusercontent.com
+          WXT_EDGE_GOOGLE_CLIENT_ID: ci-edge.apps.googleusercontent.com
+        run: bun run build:edge
+
+      - name: Check the Edge build includes the tracker and only its own sign-in
+        run: |
+          jq -e '(.permissions | index("identity")) and (.permissions | index("alarms")) and ((has("key") or has("oauth2") or has("browser_specific_settings")) | not)' .output/edge-mv3/manifest.json
+          grep -rq ci-edge.apps .output/edge-mv3
+          ! grep -rqE 'ci-chrome|ci-firefox' .output/edge-mv3
 
       - name: Build site
         run: bun run site:build
