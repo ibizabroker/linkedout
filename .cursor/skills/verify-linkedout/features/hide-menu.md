@@ -1,6 +1,6 @@
 # Hide menu
 
-The popup names LinkedOut, shows a readout line of figures, says in a message line when there is something to say, and turns Applied, Viewed, Saved, and Reposted hiding on or off from four switch rows under `Hide from results`. Each row shows its status in a muted label column and `Hidden` or `Shown`. Applied and Viewed start on, and Saved and Reposted start off. The choice is saved as soon as a switch changes.
+The popup names LinkedOut, shows a readout line of figures, says in a message line when there is something to say, and turns Applied, Viewed, Saved, and Reposted hiding on or off from four switch rows under `Hide from results`. Each row shows its status in a muted label column and `Hidden` or `Shown`. Applied and Viewed start on, and Saved and Reposted start off. The choice is saved as soon as a switch changes. A fifth row, `Older than`, follows them; `posted-date.md` covers it.
 
 ## Sub-features
 

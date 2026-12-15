@@ -248,14 +248,14 @@ Warm, low-chroma paper neutrals, one blue and one red. Values live as custom pro
 - **Rule** (`border`): Hairline dividers, the outline of keys and the number box.
 - **Off Track** (`input`): A switch that is off.
 - **Key face and Key edge** (`key`, `key-edge`): The face and the heavier bottom edge of a key.
-- **Well** (`well`): The sunken search field on the settings page.
+- **Well** (`well`): The sunken search field on the settings page, and the popup's preset strips.
 - **Window** (`window`): Website only. The face of the demo browser frame, its selected tab, the address bar, the job monograms and the sheet's status selects, one step whiter than Paper (Night: one step lighter) so the frame reads as a window on the page.
 
 ### Accent
 
 - **Blue** (`primary`): `#0A66C2` in both schemes. It fills a switch that is on and the slider's filled part, and edges a key under the pointer.
 - **Blue text** (`accent-text`, `ring`): Key icons, and the focus ring. `#0A66C2` on Paper; `#70B5F9` on Night Paper, where the fill blue is too dark to read.
-- **Tint** (`tint`): The pale sweep across a key while its action runs. On the website, the wash a new sheet row arrives in.
+- **Tint** (`tint`): The pale sweep across a key while its action runs, and the chosen preset in a strip. On the website, the wash a new sheet row arrives in.
 
 ### Semantic
 
@@ -317,10 +317,9 @@ Top to bottom:
 2. **Readout.** One line of up to three figures with labels: Hidden here, Tracked, Blocked.
 3. **Message line.** Shown only when there is something to say, under a hairline.
 4. **Tracker problem.** Shown only when Google sign-in has expired, with the Reconnect key.
-5. **Hide from results.** Four rows, one per status.
+5. **Hide from results.** Four rows, one per status, then the posted row and, while it is on, its preset strips.
 6. **Applicant count.** The limit row and the slider row.
-7. **Posted date.** The limit row and the slider row.
-8. **Job tracker.** The sheet rows, or the Connect row.
+7. **Job tracker.** The sheet rows, or the Connect row.
 
 Height follows content.
 
@@ -413,7 +412,7 @@ A 28px row: label in the label column, value text, and a switch at the far right
 
 - **Hide rows.** Label is the status (Applied, Viewed, Saved, Reposted). Value is `Hidden` or `Shown`. Changing a row saves at once.
 - **Limit row.** Label `Limit`, value `Hide over N` or `Off`.
-- **Posted limit row.** Label `Posted limit`, value `Hide older than 1 week` or `Off`. Its group is titled `Posted date (first listing)` so the date meant is clear.
+- **Posted row.** The fifth row under `Hide from results`. Label `Older than`, value the period (`1 week`, `6 hours`) or `Shown`.
 
 ### Switch
 
@@ -423,9 +422,9 @@ A 28px row: label in the label column, value text, and a switch at the far right
 
 Label `Max applicants`, a 4px track in Rule with the filled part in Blue and a 14px round thumb outlined in Blue, then a 56px number box with tabular digits. It moves through 13 stops from 10 to 2000. The row is at 50% opacity while the limit is off.
 
-### Posted Slider Row
+### Preset Strip
 
-Label `Posted within`, the same 4px track and 14px thumb as the slider row, then a 56px right-aligned value in tabular digits (`24 hours`, `3 days`, `1 week`, `2 weeks`, `1 month`) in place of a number box. It moves through 5 stops. The row is at 50% opacity while the limit is off.
+A row of choices where exactly one is on, used under the posted row while it is on. A Well strip with 6px corners and 2px padding spans the group's width inside its 12px inset. Each choice shares the width equally, is 24px tall with 4px corners, and sets its label in 12px Pencil with tabular digits; Ink on hover. The chosen one is filled with Tint and its label is Blue text at 500. Keyboard focus draws a 2px blue ring around the choice. The day strip holds `1 day`, `3 days`, `5 days`, `1 week`, `2 weeks`, `1 month`. When `1 day` is chosen a second strip appears 4px below it with `1h`, `3h`, `6h`, `12h`, `24h`. A choice saves at once.
 
 ### Key
 
