@@ -1,7 +1,7 @@
 import { JOB_CARD, cardBadges } from '../hide/card-badges.ts';
 import { jobIdOf } from '../hide/job-page.ts';
 
-const PANE_APPLIED = /^Applied(?:\s+(?![A-Z])|$)/;
+const PANE_APPLIED = /^(?:Applied(?:\s+(?![A-Z])|$)|Application submitted\b)/;
 const VIEW_PATH = /^\/jobs\/view\/(\d+)(?:\/|$)/;
 const JOB_ID = /^\d+$/;
 
