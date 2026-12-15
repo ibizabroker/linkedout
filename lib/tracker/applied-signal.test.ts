@@ -42,6 +42,20 @@ describe('applied signal in the page', () => {
     expect(appliedJobIds(bare, { pathname: '/jobs/view/9/', search: '' })).toEqual(['9']);
   });
 
+  test('a job page that says the application was submitted makes its job a candidate', () => {
+    const doc = page(
+      '<main><h1>Applied AI Engineer</h1><h2>Application status</h2><p>Application submitted</p></main>',
+    );
+    expect(appliedJobIds(doc, { pathname: '/jobs/view/9/', search: '' })).toEqual(['9']);
+  });
+
+  test('a job page with only the Application status heading or applicant counts adds nothing', () => {
+    const doc = page(
+      '<main><h2>Application status</h2><p>Applicants for this job</p><p>Applicants in the past day</p></main>',
+    );
+    expect(appliedJobIds(doc, { pathname: '/jobs/view/9/', search: '' })).toEqual([]);
+  });
+
   test('a pane that does not say applied adds nothing, and a company named Applied is ignored', () => {
     const view = { pathname: '/jobs/view/9/', search: '' };
     expect(appliedJobIds(page('<main><p>Easy Apply</p></main>'), view)).toEqual([]);
