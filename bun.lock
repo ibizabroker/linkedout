@@ -5,7 +5,7 @@
     "": {
       "name": "wxt-react-starter",
       "dependencies": {
-        "@fontsource/schibsted-grotesk": "^5.3.0",
+        "@fontsource/schibsted-grotesk": "^6.0.1",
         "class-variance-authority": "^0.7.1",
         "cn": "^0.5.2",
         "lucide-react": "^1.83.0",
@@ -136,7 +136,7 @@
 
     "@fluent/syntax": ["@fluent/syntax@0.19.0", "", {}, "sha512-5D2qVpZrgpjtqU4eNOcWGp1gnUCgjfM+vKGE2y03kKN6z5EBhtx0qdRFbg8QuNNj8wXNoX93KJoYb+NqoxswmQ=="],
 
-    "@fontsource/schibsted-grotesk": ["@fontsource/schibsted-grotesk@5.3.0", "", {}, "sha512-9k+Fd2eg7umKxI2JV2HtDcOkXEM0iJx0u4Iu1b+QHikVU8Sl/MtozJ/mtZfsltR6xnVGSQjpcxXQeJPW0KGpIA=="],
+    "@fontsource/schibsted-grotesk": ["@fontsource/schibsted-grotesk@6.0.1", "", {}, "sha512-bIGzERLzYkkEE4wYLwReFr3SnRat/EAYhrukfKhLrYV9DjmOHumDkkuArSyXMoGlaWhM/2aKwYg6vyUmI1KL6w=="],
 
     "@fregante/relaxed-json": ["@fregante/relaxed-json@2.0.0", "", {}, "sha512-PyUXQWB42s4jBli435TDiYuVsadwRHnMc27YaLouINktvTWsL3FcKrRMGawTayFk46X+n5bE23RjUTWQwrukWw=="],
 
